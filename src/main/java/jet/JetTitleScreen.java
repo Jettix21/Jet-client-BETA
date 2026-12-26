@@ -55,13 +55,18 @@ public class JetTitleScreen extends Screen {
         int ty = style == 2 ? height / 2 - 20 : height / 2 - (style == 1 ? 76 : 66);
         if (style == 1) g.fill(12, 0, 186, height - 30, 0x14FFFFFF);
         Fx.logo(g, tx - 18, ty - 44, 2);
+        if (JetClient.CFG.christmas) {
+            Gadgets.santaHat(g, tx - 26, ty - 58, 2);
+            Gadgets.lights(g, 0, 0, width);
+            g.fill(0, height - 3, width, height, 0xFFF2F6FA);
+        }
         g.pose().pushMatrix();
         g.pose().translate(tx, ty);
         g.pose().scale(2, 2);
         g.centeredText(font, "JET CLIENT", 0, 0, 0xFFFFFFFF);
         g.pose().popMatrix();
         g.fill(tx - 30, ty + 20, tx + 30, ty + 21, JetClient.accent());
-        g.text(font, "v2.3", width - 26, height - 12, 0xFF70767E, false);
+        g.text(font, "v2.4", width - 26, height - 12, 0xFF70767E, false);
     }
 
     @Override

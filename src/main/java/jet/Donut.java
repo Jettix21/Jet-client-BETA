@@ -21,6 +21,7 @@ public class Donut {
 
     /** Servers often write labels in small capitals, so turn those back into letters. */
     private static String plain(String s) {
+        s = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC);
         String small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ", normal = "abcdefghijklmnopqrstuvwyz";
         StringBuilder out = new StringBuilder();
         for (char ch : s.replaceAll("§.", "").toCharArray()) {
@@ -30,9 +31,12 @@ public class Donut {
         return out.toString().trim();
     }
 
-    public static boolean draw(GuiGraphicsExtractor g, List<String> raw) {
+    public static String lastRaw = "";
+
+    public static void draw(GuiGraphicsExtractor g, List<String> raw) {
         List<Row> rows = new ArrayList<>();
         String region = "";
+        lastRaw = String.join("\n", raw);
         for (String line : raw) {
             String text = plain(line), low = text.toLowerCase(Locale.ROOT);
             if (low.matches(".*\\(\\d+ ?ms\\).*")) region = text;
@@ -44,7 +48,14 @@ public class Donut {
                 break;
             }
         }
-        if (rows.size() < 2) return false; // not the Donut scoreboard
+        // always show all six lines; "--" means the server didn't send that one
+        List<Row> all = new ArrayList<>();
+        for (int k = 0; k < KEYS.length; k++) {
+            String label = LABELS[k];
+            all.add(rows.stream().filter(r -> r.label().equals(label)).findFirst()
+                    .orElse(new Row(label, "--", TINT[k], ICONS[k])));
+        }
+        rows = all;
 
         Config c = JetClient.CFG;
         var font = Minecraft.getInstance().font;
@@ -69,6 +80,5 @@ public class Donut {
         }
         if (!region.isEmpty()) g.text(font, region, x + 3, ly + 4, 0xFFA8A8A8, true);
         g.pose().popMatrix();
-        return true;
     }
 }

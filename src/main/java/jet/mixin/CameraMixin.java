@@ -12,9 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CameraMixin {
     @Shadow protected abstract void setRotation(float yaw, float pitch);
 
-    @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 0, shift = At.Shift.AFTER))
-    private void jet$look(CallbackInfo ci) {
-        if (JetClient.looking) setRotation(JetClient.lookYaw, JetClient.lookPitch);
+    private boolean jet$inside;
+
+    @Inject(method = "setRotation", at = @At("HEAD"), cancellable = true)
+    private void jet$look(float yaw, float pitch, CallbackInfo ci) {
+        if (!JetClient.looking || jet$inside) return;
+        jet$inside = true;
+        setRotation(JetClient.lookYaw, JetClient.lookPitch);
+        jet$inside = false;
+        ci.cancel();
     }
 }

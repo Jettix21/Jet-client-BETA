@@ -2,8 +2,6 @@ package jet;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
@@ -19,8 +17,7 @@ public class Extras {
     private static final Map<String, int[][]> CACHE = new HashMap<>();
 
     public static void sound(float pitch) {
-        if (JetClient.CFG.sounds)
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.4f));
+        if (JetClient.CFG.sounds) Sfx.pop(Math.max(0, Math.min(20, (int) ((pitch - 0.7f) / 0.07f))));
     }
 
     /** Built-in names plus the PNG files in a folder. */

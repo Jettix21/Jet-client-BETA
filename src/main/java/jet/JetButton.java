@@ -42,7 +42,7 @@ public class JetButton extends AbstractButton {
             if (selected) g.fill(x - 4, y + 2, x - 2, y + h - 2, JetClient.accent());
             for (int r = 0; r < icon.length; r++)
                 for (int c = 0; c < icon[r].length(); c++)
-                    if (icon[r].charAt(c) == '#') g.fill(x + 5 + c, y + 3 + r, x + 6 + c, y + 4 + r, text);
+                    if (icon[r].charAt(c) == '#') g.fill(x + 5 + c, y + 1 + r, x + 6 + c, y + 2 + r, text);
             g.text(font, getMessage(), x + 17, y + (h - 8) / 2, text, false);
         } else {
             JetClient.glass(g, x, y, w, h, hot ? JetClient.shadeOf(.5f, 0xC0) : 0x28FFFFFF, hot ? JetClient.accent() : 0x40FFFFFF);

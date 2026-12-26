@@ -15,7 +15,7 @@ import java.util.function.IntConsumer;
 
 public class JetMenu extends Screen {
     private static final String[] TABS = {"Scoreboard", "Skins", "Capes", "Custom Sky", "Text", "Keyboard",
-            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather", "Crosshair", "Cursor", "Overlay", "Cosmetics"};
+            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather", "Crosshair", "Cursor", "Overlay", "Cosmetics", "Motion Blur", "Utilities"};
     // our own 9x9 pixel icons
     private static final String[][] ICONS = {
             ic("#.#####", ".......", "#.#####", ".......", "#.#####"), ic("..###..", "..###..", "...#...", ".#####.", "#.###.#"),
@@ -27,7 +27,8 @@ public class JetMenu extends Screen {
             ic("..###..", ".#.#.#.", "###.###", ".#...#.", "..###.."),
             ic("..###..", "..#.#..", "#######", "..###..", "..#.#.."), ic("#..#..#", ".#.#.#.", "#######", ".#.#.#.", "#..#..#"),
             ic("...#...", "...#...", "##...##", "...#...", "...#..."), ic("##.....", "####...", "######.", "###....", "#..#..."),
-            ic("#######", "##...##", "#.....#", "##...##", "#######"), ic(".#...#.", "###.###", ".#####.", ".#####.", ".#####.")};
+            ic("#######", "##...##", "#.....#", "##...##", "#######"), ic(".#...#.", "###.###", ".#####.", ".#####.", ".#####."),
+            ic("..#####", "#####..", "...####", ".####..", "..#####"), ic("#####..", "#...#..", "#...#..", "#...#..", "##.##..")};
     private static String[] ic(String... rows) { return rows; }
     private static int tab = 0;
     private final Screen parent;
@@ -46,7 +47,7 @@ public class JetMenu extends Screen {
         top = height / 2 - 119;
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 10, top + 27 + i * 11, 90, 10, TABS[i], i == tab, ICONS[i],
+            addRenderableWidget(new JetButton(left + 10, top + 26 + i * 10, 90, 9, TABS[i], i == tab, ICONS[i],
                     () -> { tab = n; binding = false; Textures.status = ""; Extras.status = ""; Extras.sound(0.7f + n * 0.07f); rebuildWidgets(); }));
         }
         row = top + 30;
@@ -54,6 +55,10 @@ public class JetMenu extends Screen {
         Config c = JetClient.CFG;
         switch (tab) {
             case 0 -> {
+                addRenderableWidget(new JetButton(left + 186, top + 5, 76, 16, "Copy text", false, null, () -> {
+                    minecraft.keyboardHandler.setClipboard(Donut.lastRaw);
+                    note = "Copied. Paste it in the chat with Claude.";
+                }));
                 addRenderableWidget(new JetButton(left + 270, top + 5, 120, 16, "Old Donut: " + (c.donutOld ? "ON" : "OFF"),
                         false, null, () -> { c.donutOld ^= true; c.save(); rebuildWidgets(); }));
                 half(0, "Hidden: " + (c.scoreboardHidden ? "YES" : "NO"), () -> c.scoreboardHidden ^= true);
@@ -101,6 +106,7 @@ public class JetMenu extends Screen {
                 button("Position: " + corners[c.keyCorner], () -> c.keyCorner = (c.keyCorner + 1) % 4);
                 slider("Opacity", 0, 100, c.keyAlpha, v -> c.keyAlpha = v);
                 slider("Size %", 60, 200, c.keySize, v -> c.keySize = v);
+                toggle("Satisfying key sounds", c.keySounds, () -> c.keySounds ^= true);
             }
             case 6 -> {
                 EditBox name = field("Minecraft username", "", 16, s -> {});
@@ -146,7 +152,8 @@ public class JetMenu extends Screen {
                         {"Gold", "FFC933"}, {"Pink", "FF6EC7"}, {"White", "F0F0F0"}};
                 for (String[] t : themes) button(t[0], () -> c.theme = t[1]);
                 note = "Pick a preset or type any hex colour.";
-                toggle("Click sounds", c.sounds, () -> c.sounds ^= true);
+                half(0, "Clicks: " + (c.sounds ? "ON" : "OFF"), () -> c.sounds ^= true);
+                half(1, "Christmas: " + (c.christmas ? "ON" : "OFF"), () -> c.christmas ^= true);
             }
             case 13 -> {
                 EditBox who = field("Player username", "", 16, v -> {});
@@ -179,7 +186,7 @@ public class JetMenu extends Screen {
                 button("Overlay: " + Extras.OVERLAYS[c.overlay], () -> c.overlay = (c.overlay + 1) % Extras.OVERLAYS.length);
                 slider("Strength", 0, 100, c.overlayStrength, v -> c.overlayStrength = v);
             }
-            default -> {
+            case 18 -> {
                 for (int i = 0; i < Cosmetics.ALL.length; i++) {
                     String item = Cosmetics.ALL[i];
                     half(i % 2, item + (c.cosmetics.contains(item) ? ": ON" : ""), () -> {
@@ -193,6 +200,17 @@ public class JetMenu extends Screen {
                     Textures.loadSaved();
                 });
                 note = "Painted on your skin. Only you see them.";
+            }
+            case 19 -> {
+                toggle("Turn streaks", c.motionBlur, () -> c.motionBlur ^= true);
+                slider("Strength", 10, 100, c.blurStrength, v -> c.blurStrength = v);
+                note = "A streak effect when you turn, not true blur.";
+            }
+            default -> {
+                toggle("Watch (shows the time)", c.watch, () -> c.watch ^= true);
+                toggle("AirPods (chill music)", c.airpods, () -> { c.airpods ^= true; Sfx.music(c.airpods); });
+                button("Open phone", () -> minecraft.gui.setScreen(new PhoneScreen()));
+                note = "Phone calls are pretend calls.";
             }
         }
     }
@@ -249,6 +267,11 @@ public class JetMenu extends Screen {
         JetClient.glass(g, left, top, 104, 238, JetClient.shadeOf(.22f, 0xF0), JetClient.shadeOf(.6f, 0xFF));
         JetClient.glass(g, left + 108, top, 292, 238, 0xE40C0E0A, JetClient.shadeOf(.6f, 0xFF));
         Fx.logo(g, left + 8, top + 4, 1);
+        if (JetClient.CFG.christmas) {
+            Gadgets.santaHat(g, left + 4, top - 5, 1);
+            Gadgets.lights(g, left + 112, top + 1, 284);
+            Fx.weather(g, 25);
+        }
         g.text(font, "JET", left + 34, top + 10, 0xFFFFFFFF, false);
     }
 

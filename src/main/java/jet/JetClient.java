@@ -42,6 +42,7 @@ public class JetClient implements ClientModInitializer {
         });
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
                 ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> Extras.cursor(g, mouseX, mouseY)));
+        Gadgets.init();
         ClientTickEvents.END_CLIENT_TICK.register(JetClient::tick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("jetclient", "hud"), (g, delta) -> hud(g));
         HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, old -> (g, delta) -> Sidebar.draw(g));
@@ -49,6 +50,7 @@ public class JetClient implements ClientModInitializer {
 
     private static void tick(Minecraft mc) {
         if (mc.gui.screen() instanceof TitleScreen) mc.gui.setScreen(new JetTitleScreen());
+        Gadgets.tick(mc);
         if (ticks == 0) {
             Textures.loadSaved();
             Online.youtube();
@@ -78,11 +80,11 @@ public class JetClient implements ClientModInitializer {
         return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.7f, 1f);
     }
 
-    public static int accent() { return 0xFF000000 | hex(CFG.theme, 0xB6FF1A); }
+    public static int accent() { return CFG.christmas ? 0xFFFF4D5E : 0xFF000000 | hex(CFG.theme, 0xB6FF1A); }
 
     /** The theme colour darkened, for panels. */
     public static int shadeOf(float light, int alpha) {
-        int a = accent();
+        int a = CFG.christmas ? 0xFF2FBF5A : accent(); // green panels at Christmas
         return alpha << 24 | (int) ((a >> 16 & 255) * light) << 16 | (int) ((a >> 8 & 255) * light) << 8 | (int) ((a & 255) * light);
     }
 
@@ -135,6 +137,7 @@ public class JetClient implements ClientModInitializer {
         if (mc.player == null) return;
         int w = g.guiWidth(), h = g.guiHeight();
         Extras.overlay(g);
+        Gadgets.hud(g);
         int y = 4;
         if (CFG.weatherInGame && mc.gui.screen() == null) Fx.weather(g, 70);
         if (CFG.fps) y = box(g, y, "FPS " + mc.getFps(), CFG.fpsSize);

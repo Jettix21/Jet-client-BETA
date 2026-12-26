@@ -16,7 +16,10 @@ public class Sidebar {
         if (cfg.scoreboardHidden || mc.level == null) return;
         Scoreboard board = mc.level.getScoreboard();
         Objective obj = board.getDisplayObjective(DisplaySlot.SIDEBAR);
-        if (obj == null) return;
+        if (obj == null) {
+            if (cfg.donutOld) Donut.draw(g, java.util.List.of());
+            return;
+        }
 
         var font = mc.font;
         var format = obj.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
@@ -37,8 +40,13 @@ public class Sidebar {
         for (Line l : lines) width = Math.max(width, font.width(l.name()) + (l.scoreWidth() > 0 ? 8 + l.scoreWidth() : 0));
         int height = 11 + lines.size() * 9;
 
-        if (cfg.donutOld && Donut.draw(g, lines.stream()
-                .map(l -> l.name().getString() + " " + l.score().getString()).toList())) return;
+        if (cfg.donutOld) {
+            java.util.List<String> raw = new java.util.ArrayList<>();
+            raw.add(obj.getDisplayName().getString());
+            lines.forEach(l -> raw.add(l.name().getString() + " " + l.score().getString()));
+            Donut.draw(g, raw);
+            return;
+        }
 
         float scale = cfg.sbScale / 100f;
         g.pose().pushMatrix();

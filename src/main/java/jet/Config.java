@@ -17,6 +17,8 @@ public class Config {
     public int crossColor = 0, crossSize = 100, cursorColor = 0, cursorSize = 100, overlay = 0, overlayStrength = 50, cosmeticColor = 1;
     public java.util.List<String> cosmetics = new java.util.ArrayList<>();
     public boolean donutOld = false;
+    public boolean christmas = true, keySounds = false, motionBlur = false, watch = false, airpods = false;
+    public int blurStrength = 50;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
