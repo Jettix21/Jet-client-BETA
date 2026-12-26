@@ -123,6 +123,7 @@ public class JetClient implements ClientModInitializer {
         if (mc.player == null) return;
         int w = g.guiWidth(), h = g.guiHeight();
         int y = 4;
+        if (CFG.weatherInGame && mc.gui.screen() == null) Fx.weather(g, 70);
         if (CFG.fps) y = box(g, y, "FPS " + mc.getFps(), CFG.fpsSize);
         if (CFG.saturation) y = box(g, y, String.format("Food %d  Sat %.1f", mc.player.getFoodData().getFoodLevel(),
                 mc.player.getFoodData().getSaturationLevel()), CFG.infoSize);

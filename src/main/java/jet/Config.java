@@ -12,6 +12,8 @@ public class Config {
     public int keyAlpha = 50, hudOpacity = 55, keyCorner = 0;
     public int sbOpacity = 40;
     public String theme = "B6FF1A";
+    public int weather = 1;
+    public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
     public String sbColor = "000000", sbTitleColor = "000000", sbTextColor = "";
     public boolean sbNumbers = true, sbBorder = false;

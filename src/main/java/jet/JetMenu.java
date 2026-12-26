@@ -11,7 +11,7 @@ import java.util.function.IntConsumer;
 
 public class JetMenu extends Screen {
     private static final String[] TABS = {"Scoreboard", "Skins", "Capes", "Custom Sky", "Text", "Keyboard",
-            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme"};
+            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather"};
     // our own 9x9 pixel icons
     private static final String[][] ICONS = {
             ic("#.#####", ".......", "#.#####", ".......", "#.#####"), ic("..###..", "..###..", "...#...", ".#####.", "#.###.#"),
@@ -20,7 +20,8 @@ public class JetMenu extends Screen {
             ic("...#...", "...#...", "#..#..#", ".#.#.#.", "..###..", "...#..."), ic(".#####.", "#..#..#", "#..##.#", "#..#..#", ".#####."),
             ic("...####", "...#..#", "...#..#", ".###.##", ".###.##"), ic("#######", "#.#.#.#", "#######", "#.#.#.#", "#######"),
             ic("..###..", ".#...#.", "#..#..#", ".#...#.", "..###.."), ic("#######", "#.....#", "#######", "..###..", ".#####."),
-            ic("..###..", ".#.#.#.", "###.###", ".#...#.", "..###..")};
+            ic("..###..", ".#.#.#.", "###.###", ".#...#.", "..###.."),
+            ic("..###..", "..#.#..", "#######", "..###..", "..#.#.."), ic("#..#..#", ".#.#.#.", "#######", ".#.#.#.", "#..#..#")};
     private static String[] ic(String... rows) { return rows; }
     private static int tab = 0;
     private final Screen parent;
@@ -38,7 +39,7 @@ public class JetMenu extends Screen {
         top = height / 2 - 118;
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 10, top + 40 + i * 15, 90, 14, TABS[i], i == tab, ICONS[i],
+            addRenderableWidget(new JetButton(left + 10, top + 38 + i * 13, 90, 12, TABS[i], i == tab, ICONS[i],
                     () -> { tab = n; Textures.status = ""; rebuildWidgets(); }));
         }
         row = top + 30;
@@ -121,12 +122,23 @@ public class JetMenu extends Screen {
                 slider("Armor size %", 60, 200, c.armorSize, v -> c.armorSize = v);
                 slider("Food / subs / song size %", 60, 200, c.infoSize, v -> c.infoSize = v);
             }
-            default -> {
+            case 12 -> {
                 field("Theme hex colour", c.theme, 7, v -> c.theme = v);
                 String[][] themes = {{"Lime", "B6FF1A"}, {"Ice", "4FC3FF"}, {"Purple", "B388FF"}, {"Red", "FF4D5E"},
                         {"Gold", "FFC933"}, {"Pink", "FF6EC7"}, {"White", "F0F0F0"}};
                 for (String[] t : themes) button(t[0], () -> c.theme = t[1]);
                 note = "Pick a preset or type any hex colour.";
+            }
+            case 13 -> {
+                EditBox who = field("Player username", "", 16, v -> {});
+                button("Make it my totem", () -> Totem.steal(who.getValue().trim()));
+                button("Normal totem", () -> { Totem.apply(false); Totem.status = "Normal totem"; });
+                note = "Reloads resources. Only you see it.";
+            }
+            default -> {
+                button("Weather: " + Fx.WEATHER[c.weather], () -> c.weather = (c.weather + 1) % 4);
+                toggle("Show in game too", c.weatherInGame, () -> c.weatherInGame ^= true);
+                note = "A visual effect on your screen.";
             }
         }
     }
@@ -182,10 +194,9 @@ public class JetMenu extends Screen {
         g.fill(0, 0, width, height, 0x70000000);
         JetClient.glass(g, left, top, 104, 236, JetClient.shadeOf(.22f, 0xF0), JetClient.shadeOf(.6f, 0xFF));
         JetClient.glass(g, left + 108, top, 292, 236, 0xE40C0E0A, JetClient.shadeOf(.6f, 0xFF));
-        JetClient.glass(g, left + 8, top + 7, 18, 18, JetClient.accent(), JetClient.accent());
-        g.text(font, "J", left + 15, top + 12, 0xFF000000, false);
-        g.text(font, "JET", left + 32, top + 12, 0xFFFFFFFF, false);
-        g.text(font, "MODULES", left + 10, top + 30, 0xFF808872, false);
+        Fx.logo(g, left + 8, top + 6, 1);
+        g.text(font, "JET", left + 34, top + 12, 0xFFFFFFFF, false);
+        g.text(font, "MODULES", left + 10, top + 28, 0xFF808872, false);
     }
 
     @Override
@@ -195,6 +206,7 @@ public class JetMenu extends Screen {
         String status = switch (tab) {
             case 1, 2, 6 -> Textures.status;
             case 7 -> "Subscribers: " + Online.subs;
+            case 13 -> Totem.status;
             case 8 -> Online.spotifyStatus + "  " + Online.song;
             default -> "";
         };

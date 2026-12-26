@@ -81,25 +81,31 @@ public class Textures {
 
     private static JsonObject json(String s) { return JsonParser.parseString(s).getAsJsonObject(); }
 
+    public record Skin(byte[] png, boolean slim) {}
+
+    public static Skin fetchSkin(String name) throws Exception {
+        String id = json(get("https://api.mojang.com/users/profiles/minecraft/" + name,
+                HttpResponse.BodyHandlers.ofString())).get("id").getAsString();
+        String value = json(get("https://sessionserver.mojang.com/session/minecraft/profile/" + id,
+                HttpResponse.BodyHandlers.ofString()))
+                .getAsJsonArray("properties").get(0).getAsJsonObject().get("value").getAsString();
+        JsonObject tex = json(new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8))
+                .getAsJsonObject("textures").getAsJsonObject("SKIN");
+        byte[] png = get(tex.get("url").getAsString().replace("http://", "https://"),
+                HttpResponse.BodyHandlers.ofByteArray());
+        return new Skin(png, tex.has("metadata"));
+    }
+
     public static void steal(String name) {
         if (!name.matches("[A-Za-z0-9_]{1,16}")) { status = "Not a valid username"; return; }
         status = "Looking up " + name + "...";
         Thread.startVirtualThread(() -> {
             try {
-                String id = json(get("https://api.mojang.com/users/profiles/minecraft/" + name,
-                        HttpResponse.BodyHandlers.ofString())).get("id").getAsString();
-                String value = json(get("https://sessionserver.mojang.com/session/minecraft/profile/" + id,
-                        HttpResponse.BodyHandlers.ofString()))
-                        .getAsJsonArray("properties").get(0).getAsJsonObject().get("value").getAsString();
-                JsonObject tex = json(new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8))
-                        .getAsJsonObject("textures").getAsJsonObject("SKIN");
-                boolean slim = tex.has("metadata");
-                byte[] png = get(tex.get("url").getAsString().replace("http://", "https://"),
-                        HttpResponse.BodyHandlers.ofByteArray());
-                Files.write(Config.DIR.resolve("skins").resolve(name + ".png"), png);
+                Skin found = fetchSkin(name);
+                Files.write(Config.DIR.resolve("skins").resolve(name + ".png"), found.png());
                 Minecraft.getInstance().execute(() -> {
                     JetClient.CFG.skin = name + ".png";
-                    JetClient.CFG.slim = slim;
+                    JetClient.CFG.slim = found.slim();
                     JetClient.CFG.save();
                     status = "Now wearing " + name + "'s skin";
                     loadSaved();
