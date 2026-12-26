@@ -61,7 +61,7 @@ public class JetTitleScreen extends Screen {
         g.centeredText(font, "JET CLIENT", 0, 0, 0xFFFFFFFF);
         g.pose().popMatrix();
         g.fill(tx - 30, ty + 20, tx + 30, ty + 21, JetClient.accent());
-        g.text(font, "v2.1", width - 26, height - 12, 0xFF70767E, false);
+        g.text(font, "v2.3", width - 26, height - 12, 0xFF70767E, false);
     }
 
     @Override

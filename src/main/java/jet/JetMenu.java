@@ -1,5 +1,9 @@
 package jet;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.EditBox;
@@ -11,7 +15,7 @@ import java.util.function.IntConsumer;
 
 public class JetMenu extends Screen {
     private static final String[] TABS = {"Scoreboard", "Skins", "Capes", "Custom Sky", "Text", "Keyboard",
-            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather"};
+            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather", "Crosshair", "Cursor", "Overlay", "Cosmetics"};
     // our own 9x9 pixel icons
     private static final String[][] ICONS = {
             ic("#.#####", ".......", "#.#####", ".......", "#.#####"), ic("..###..", "..###..", "...#...", ".#####.", "#.###.#"),
@@ -21,11 +25,14 @@ public class JetMenu extends Screen {
             ic("...####", "...#..#", "...#..#", ".###.##", ".###.##"), ic("#######", "#.#.#.#", "#######", "#.#.#.#", "#######"),
             ic("..###..", ".#...#.", "#..#..#", ".#...#.", "..###.."), ic("#######", "#.....#", "#######", "..###..", ".#####."),
             ic("..###..", ".#.#.#.", "###.###", ".#...#.", "..###.."),
-            ic("..###..", "..#.#..", "#######", "..###..", "..#.#.."), ic("#..#..#", ".#.#.#.", "#######", ".#.#.#.", "#..#..#")};
+            ic("..###..", "..#.#..", "#######", "..###..", "..#.#.."), ic("#..#..#", ".#.#.#.", "#######", ".#.#.#.", "#..#..#"),
+            ic("...#...", "...#...", "##...##", "...#...", "...#..."), ic("##.....", "####...", "######.", "###....", "#..#..."),
+            ic("#######", "##...##", "#.....#", "##...##", "#######"), ic(".#...#.", "###.###", ".#####.", ".#####.", ".#####.")};
     private static String[] ic(String... rows) { return rows; }
     private static int tab = 0;
     private final Screen parent;
     private int left, top, row;
+    private boolean binding;
     private String note = "";
 
     public JetMenu(Screen parent) {
@@ -36,18 +43,26 @@ public class JetMenu extends Screen {
     @Override
     protected void init() {
         left = width / 2 - 200;
-        top = height / 2 - 118;
+        top = height / 2 - 119;
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 10, top + 38 + i * 13, 90, 12, TABS[i], i == tab, ICONS[i],
-                    () -> { tab = n; Textures.status = ""; rebuildWidgets(); }));
+            addRenderableWidget(new JetButton(left + 10, top + 27 + i * 11, 90, 10, TABS[i], i == tab, ICONS[i],
+                    () -> { tab = n; binding = false; Textures.status = ""; Extras.status = ""; Extras.sound(0.7f + n * 0.07f); rebuildWidgets(); }));
         }
         row = top + 30;
         note = "";
         Config c = JetClient.CFG;
         switch (tab) {
             case 0 -> {
-                toggle("Hide scoreboard", c.scoreboardHidden, () -> c.scoreboardHidden ^= true);
+                addRenderableWidget(new JetButton(left + 270, top + 5, 120, 16, "Old Donut: " + (c.donutOld ? "ON" : "OFF"),
+                        false, null, () -> { c.donutOld ^= true; c.save(); rebuildWidgets(); }));
+                half(0, "Hidden: " + (c.scoreboardHidden ? "YES" : "NO"), () -> c.scoreboardHidden ^= true);
+                String[] presets = {"000000", "1E2A78", "4B1E78", "7A1420", "0F5A32"};
+                half(1, "Colour preset", () -> {
+                    int i = (java.util.Arrays.asList(presets).indexOf(c.sbColor) + 1) % presets.length;
+                    c.sbColor = c.sbTitleColor = presets[i];
+                });
+                row += 22;
                 field("Background hex, e.g. 1E90FF", c.sbColor, 7, v -> c.sbColor = v);
                 field("Title bar hex", c.sbTitleColor, 7, v -> c.sbTitleColor = v);
                 field("Text hex (empty = server colors)", c.sbTextColor, 7, v -> c.sbTextColor = v);
@@ -110,7 +125,10 @@ public class JetMenu extends Screen {
             case 9 -> toggle("Black inventory", c.blackInventory, () -> c.blackInventory ^= true);
             case 10 -> {
                 toggle("360 look", c.freelook, () -> c.freelook ^= true);
-                note = "Hold Left Alt. Some servers ban freelook!";
+                button("Mode: " + (c.lookToggle ? "Press to switch" : "Hold"), () -> c.lookToggle ^= true);
+                button(binding ? "Press any key or mouse button..." : "Key: " + JetClient.lookKey.getTranslatedKeyMessage().getString(),
+                        () -> binding = true);
+                note = "Some servers ban freelook!";
             }
             case 11 -> {
                 half(0, "FPS: " + (c.fps ? "ON" : "OFF"), () -> c.fps ^= true);
@@ -128,6 +146,7 @@ public class JetMenu extends Screen {
                         {"Gold", "FFC933"}, {"Pink", "FF6EC7"}, {"White", "F0F0F0"}};
                 for (String[] t : themes) button(t[0], () -> c.theme = t[1]);
                 note = "Pick a preset or type any hex colour.";
+                toggle("Click sounds", c.sounds, () -> c.sounds ^= true);
             }
             case 13 -> {
                 EditBox who = field("Player username", "", 16, v -> {});
@@ -135,10 +154,45 @@ public class JetMenu extends Screen {
                 button("Normal totem", () -> { Totem.apply(false); Totem.status = "Normal totem"; });
                 note = "Reloads resources. Only you see it.";
             }
-            default -> {
+            case 14 -> {
                 button("Weather: " + Fx.WEATHER[c.weather], () -> c.weather = (c.weather + 1) % 4);
                 toggle("Show in game too", c.weatherInGame, () -> c.weatherInGame ^= true);
                 note = "A visual effect on your screen.";
+            }
+            case 15 -> {
+                button("Style: " + label(c.cross), () -> c.cross = next(Extras.choices(Extras.CROSS, "crosshairs"), c.cross));
+                button("Color: " + JetClient.COLOR_NAMES[c.crossColor], () -> c.crossColor = (c.crossColor + 1) % 7);
+                slider("Size %", 50, 300, c.crossSize, v -> c.crossSize = v);
+                button("Export (copy code)", Extras::export);
+                button("Import (paste code)", Extras::paste);
+                folder("crosshairs");
+                note = "You can also drop PNGs in the folder.";
+            }
+            case 16 -> {
+                button("Cursor: " + label(c.cursor), () -> c.cursor = next(Extras.choices(Extras.CURSORS, "cursors"), c.cursor));
+                button("Color: " + JetClient.COLOR_NAMES[c.cursorColor], () -> c.cursorColor = (c.cursorColor + 1) % 7);
+                slider("Size %", 50, 250, c.cursorSize, v -> c.cursorSize = v);
+                folder("cursors");
+                note = "Shows in menus. PNG tip is top left.";
+            }
+            case 17 -> {
+                button("Overlay: " + Extras.OVERLAYS[c.overlay], () -> c.overlay = (c.overlay + 1) % Extras.OVERLAYS.length);
+                slider("Strength", 0, 100, c.overlayStrength, v -> c.overlayStrength = v);
+            }
+            default -> {
+                for (int i = 0; i < Cosmetics.ALL.length; i++) {
+                    String item = Cosmetics.ALL[i];
+                    half(i % 2, item + (c.cosmetics.contains(item) ? ": ON" : ""), () -> {
+                        if (!c.cosmetics.remove(item)) c.cosmetics.add(item);
+                        Textures.loadSaved();
+                    });
+                    if (i % 2 == 1) row += 22;
+                }
+                button("Color: " + JetClient.COLOR_NAMES[c.cosmeticColor], () -> {
+                    c.cosmeticColor = (c.cosmeticColor + 1) % 6;
+                    Textures.loadSaved();
+                });
+                note = "Painted on your skin. Only you see them.";
             }
         }
     }
@@ -192,11 +246,10 @@ public class JetMenu extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         g.fill(0, 0, width, height, 0x70000000);
-        JetClient.glass(g, left, top, 104, 236, JetClient.shadeOf(.22f, 0xF0), JetClient.shadeOf(.6f, 0xFF));
-        JetClient.glass(g, left + 108, top, 292, 236, 0xE40C0E0A, JetClient.shadeOf(.6f, 0xFF));
-        Fx.logo(g, left + 8, top + 6, 1);
-        g.text(font, "JET", left + 34, top + 12, 0xFFFFFFFF, false);
-        g.text(font, "MODULES", left + 10, top + 28, 0xFF808872, false);
+        JetClient.glass(g, left, top, 104, 238, JetClient.shadeOf(.22f, 0xF0), JetClient.shadeOf(.6f, 0xFF));
+        JetClient.glass(g, left + 108, top, 292, 238, 0xE40C0E0A, JetClient.shadeOf(.6f, 0xFF));
+        Fx.logo(g, left + 8, top + 4, 1);
+        g.text(font, "JET", left + 34, top + 10, 0xFFFFFFFF, false);
     }
 
     @Override
@@ -204,14 +257,38 @@ public class JetMenu extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.text(font, TABS[tab], left + 120, top + 10, JetClient.accent(), true);
         String status = switch (tab) {
-            case 1, 2, 6 -> Textures.status;
+            case 1, 2, 6, 18 -> Textures.status;
+            case 15 -> Extras.status;
             case 7 -> "Subscribers: " + Online.subs;
             case 13 -> Totem.status;
             case 8 -> Online.spotifyStatus + "  " + Online.song;
             default -> "";
         };
+        if (tab == 15 && !JetClient.CFG.cross.equals("Vanilla")) Extras.crosshair(g, left + 245, top + 190);
         g.text(font, font.plainSubstrByWidth(status, 270), left + 120, top + 208, 0xFFFFFFFF, false);
         g.text(font, font.plainSubstrByWidth(note, 270), left + 120, top + 221, 0xFFA0A890, false);
+    }
+
+    private void bind(InputConstants.Key key) {
+        binding = false;
+        JetClient.lookKey.setKey(key);
+        KeyMapping.resetMapping();
+        minecraft.options.save();
+        rebuildWidgets();
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (!binding) return super.keyPressed(event);
+        bind(event.key() == InputConstants.KEY_ESCAPE ? JetClient.lookKey.getDefaultKey() : InputConstants.getKey(event));
+        return true;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (!binding) return super.mouseClicked(event, doubleClick);
+        bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+        return true;
     }
 
     @Override

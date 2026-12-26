@@ -12,6 +12,11 @@ public class Config {
     public int keyAlpha = 50, hudOpacity = 55, keyCorner = 0;
     public int sbOpacity = 40;
     public String theme = "B6FF1A";
+    public boolean sounds = true, lookToggle = false, ownSlim = false;
+    public String cross = "Vanilla", cursor = "Off";
+    public int crossColor = 0, crossSize = 100, cursorColor = 0, cursorSize = 100, overlay = 0, overlayStrength = 50, cosmeticColor = 1;
+    public java.util.List<String> cosmetics = new java.util.ArrayList<>();
+    public boolean donutOld = false;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
@@ -28,6 +33,8 @@ public class Config {
         try {
             Files.createDirectories(DIR.resolve("skins"));
             Files.createDirectories(DIR.resolve("capes"));
+            Files.createDirectories(DIR.resolve("crosshairs"));
+            Files.createDirectories(DIR.resolve("cursors"));
             Path f = DIR.resolve("config.json");
             if (Files.exists(f)) {
                 Config c = new GsonBuilder().create().fromJson(Files.readString(f), Config.class);

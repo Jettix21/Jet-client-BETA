@@ -1,0 +1,74 @@
+package jet;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import java.util.*;
+
+/** The classic Donut SMP scoreboard look, filled with the server's current values. */
+public class Donut {
+    private record Row(String label, String value, int color, String[] icon) {}
+
+    private static final String[] KEYS = {"money", "shards", "kills", "deaths", "keyall", "playtime"};
+    private static final String[] LABELS = {"Money", "Shards", "Kills", "Deaths", "Keyall", "Playtime"};
+    private static final int[] TINT = {0xFF2EE62E, 0xFFB43CF0, 0xFFF0262E, 0xFFFF9A1F, 0xFF2FB8FF, 0xFFFFD91F};
+    private static final String[][] ICONS = {
+            {"..#..", ".####", "#.#..", ".###.", "..#.#", "####.", "..#.."},
+            {".....", ".###.", "#####", "#####", "#####", ".###.", "....."},
+            {"....#", "...##", "#.##.", ".##..", ".##..", "#.#..", "....."},
+            {".###.", "#####", "#.#.#", "#####", ".###.", ".#.#.", "....."},
+            {"#####", ".#.#.", "..#..", "..#..", ".#.#.", "#####", "....."},
+            {".###.", "#.#.#", "#.###", "#...#", "#...#", ".###.", "....."}};
+
+    /** Servers often write labels in small capitals, so turn those back into letters. */
+    private static String plain(String s) {
+        String small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ", normal = "abcdefghijklmnopqrstuvwyz";
+        StringBuilder out = new StringBuilder();
+        for (char ch : s.replaceAll("§.", "").toCharArray()) {
+            int i = small.indexOf(ch);
+            out.append(i >= 0 ? normal.charAt(i) : ch);
+        }
+        return out.toString().trim();
+    }
+
+    public static boolean draw(GuiGraphicsExtractor g, List<String> raw) {
+        List<Row> rows = new ArrayList<>();
+        String region = "";
+        for (String line : raw) {
+            String text = plain(line), low = text.toLowerCase(Locale.ROOT);
+            if (low.matches(".*\\(\\d+ ?ms\\).*")) region = text;
+            for (int k = 0; k < KEYS.length; k++) {
+                int at = low.replace("key all", "keyall ").indexOf(KEYS[k]);
+                if (at < 0) continue;
+                String rest = low.startsWith("key all", at) ? text.substring(at + 7) : text.substring(Math.min(text.length(), at + KEYS[k].length()));
+                rows.add(new Row(LABELS[k], rest.replaceFirst("^[\\s:»|-]+", "").trim(), TINT[k], ICONS[k]));
+                break;
+            }
+        }
+        if (rows.size() < 2) return false; // not the Donut scoreboard
+
+        Config c = JetClient.CFG;
+        var font = Minecraft.getInstance().font;
+        int width = Math.max(font.width("Donut SMP"), font.width(region));
+        for (Row r : rows) width = Math.max(width, 9 + font.width(r.label() + " " + r.value()));
+        int height = 14 + rows.size() * 10 + (region.isEmpty() ? 0 : 14);
+
+        g.pose().pushMatrix();
+        g.pose().translate(g.guiWidth() - 3 + c.sbX, g.guiHeight() / 2f + c.sbY);
+        g.pose().scale(c.sbScale / 100f, c.sbScale / 100f);
+        int x = -width - 6, y = -height / 2;
+        g.fill(x, y, 0, y + height, JetClient.argb(JetClient.hex(c.sbColor, 0), c.sbOpacity));
+        g.centeredText(font, "§lDonut SMP", x + (width + 6) / 2, y + 3, 0xFF12A8FF);
+        int ly = y + 15;
+        for (Row r : rows) {
+            for (int j = 0; j < r.icon().length; j++)
+                for (int i = 0; i < r.icon()[j].length(); i++)
+                    if (r.icon()[j].charAt(i) == '#') g.fill(x + 3 + i, ly + j, x + 4 + i, ly + j + 1, r.color());
+            g.text(font, r.label(), x + 12, ly, 0xFFFFFFFF, true);
+            g.text(font, r.value(), x + 12 + font.width(r.label() + " "), ly, r.color(), true);
+            ly += 10;
+        }
+        if (!region.isEmpty()) g.text(font, region, x + 3, ly + 4, 0xFFA8A8A8, true);
+        g.pose().popMatrix();
+        return true;
+    }
+}

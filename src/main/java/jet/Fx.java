@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public class Fx {
     public static final String[] WEATHER = {"Off", "Snow", "Rain", "Leaves"};
     private static final int[] LEAF = {0xFFD9822B, 0xFFB84A2A, 0xFFE0B03A, 0xFF7FA83A};
-    private static final String[] LOGO = {
+    static final String[] LOGO = {
             "................", "..........####..", "........######..", "......#######...",
             "....########....", "..#########.....", ".##########.....", "....######......",
             "......####..#...", ".......###.##...", ".......######...", "........####....",

@@ -2,6 +2,7 @@ package jet;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -20,7 +21,9 @@ public class JetClient implements ClientModInitializer {
     public static boolean looking;
     public static float lookYaw, lookPitch;
     private static CameraType previous;
-    private static KeyMapping menuKey, lookKey;
+    private static KeyMapping menuKey;
+    static KeyMapping lookKey;
+    private static boolean toggled;
     private static int ticks;
     public static final int[] COLORS = {0xFFFFFFFF, 0xFF4FC3FF, 0xFFB388FF, 0xFFFF5C7A, 0xFF5CFF9D, 0xFFFFD54F, 0};
     public static final String[] COLOR_NAMES = {"White", "Blue", "Purple", "Red", "Green", "Gold", "Rainbow"};
@@ -32,6 +35,13 @@ public class JetClient implements ClientModInitializer {
                 InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, KeyMapping.Category.MISC));
         lookKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.jetclient.freelook",
                 InputConstants.Type.KEYBOARD, InputConstants.KEY_LALT, KeyMapping.Category.MISC));
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, old -> (g, delta) -> {
+            if (CFG.cross.equals("Vanilla")) old.extractRenderState(g, delta);
+            else if (Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON)
+                Extras.crosshair(g, g.guiWidth() / 2, g.guiHeight() / 2);
+        });
+        ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
+                ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> Extras.cursor(g, mouseX, mouseY)));
         ClientTickEvents.END_CLIENT_TICK.register(JetClient::tick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("jetclient", "hud"), (g, delta) -> hud(g));
         HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, old -> (g, delta) -> Sidebar.draw(g));
@@ -48,7 +58,9 @@ public class JetClient implements ClientModInitializer {
         if (ticks % 100 == 0) Online.nowPlaying();
         while (menuKey.consumeClick()) mc.gui.setScreen(new JetMenu(null));
 
-        boolean want = CFG.freelook && lookKey.isDown() && mc.player != null && mc.gui.screen() == null;
+        while (lookKey.consumeClick()) if (mc.gui.screen() == null) toggled = !toggled;
+        if (!CFG.lookToggle || !CFG.freelook) toggled = false;
+        boolean want = CFG.freelook && (CFG.lookToggle ? toggled : lookKey.isDown()) && mc.player != null && mc.gui.screen() == null;
         if (want && !looking) {
             previous = mc.options.getCameraType();
             lookYaw = mc.player.getYRot();
@@ -122,6 +134,7 @@ public class JetClient implements ClientModInitializer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         int w = g.guiWidth(), h = g.guiHeight();
+        Extras.overlay(g);
         int y = 4;
         if (CFG.weatherInGame && mc.gui.screen() == null) Fx.weather(g, 70);
         if (CFG.fps) y = box(g, y, "FPS " + mc.getFps(), CFG.fpsSize);

@@ -37,6 +37,9 @@ public class Sidebar {
         for (Line l : lines) width = Math.max(width, font.width(l.name()) + (l.scoreWidth() > 0 ? 8 + l.scoreWidth() : 0));
         int height = 11 + lines.size() * 9;
 
+        if (cfg.donutOld && Donut.draw(g, lines.stream()
+                .map(l -> l.name().getString() + " " + l.score().getString()).toList())) return;
+
         float scale = cfg.sbScale / 100f;
         g.pose().pushMatrix();
         g.pose().translate(g.guiWidth() - 3 + cfg.sbX, g.guiHeight() / 2f + cfg.sbY);

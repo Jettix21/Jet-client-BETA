@@ -6,7 +6,7 @@ Actions tab > Build Jet Client > download the `jet-client` artifact and unzip it
 
 ## Install
 Install Fabric Loader for 26.3, then put these in `mods`:
-Fabric API (26.3) and `jet-client-2.1.0.jar` (not the `-sources` one).
+Fabric API (26.3) and `jet-client-2.3.0.jar` (not the `-sources` one).
 
 ## Controls
 Right Shift: Jet menu. Hold Left Alt: 360 look.

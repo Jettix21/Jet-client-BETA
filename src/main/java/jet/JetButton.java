@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 
 public class JetButton extends AbstractButton {
@@ -20,7 +21,15 @@ public class JetButton extends AbstractButton {
     }
 
     @Override
-    public void onPress(InputWithModifiers input) { action.run(); }
+    public void onPress(InputWithModifiers input) {
+        if (icon == null) Extras.sound(1.2f);
+        action.run();
+    }
+
+    @Override
+    public void playDownSound(SoundManager sounds) {
+        if (!JetClient.CFG.sounds) super.playDownSound(sounds);
+    }
 
     @Override
     protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {

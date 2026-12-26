@@ -16,7 +16,8 @@ import java.util.*;
 public class Textures {
     public static Identifier skin, cape;
     public static String status = "";
-    public static final String[] BUILT_IN = {"Jet Black", "Jet Blue", "Jet Sunset"};
+    public static boolean slim;
+    public static final String[] BUILT_IN = {"Jet Theme", "Jet Lime", "Jet Blue", "Jet Purple", "Jet Red", "Jet Gold", "Jet White", "Jet Black"};
 
     public static List<String> list(String folder) {
         List<String> out = new ArrayList<>();
@@ -29,8 +30,23 @@ public class Textures {
     }
 
     public static void loadSaved() {
-        skin = load("skins", JetClient.CFG.skin);
+        Config c = JetClient.CFG;
+        slim = c.skin.isEmpty() ? c.ownSlim : c.slim;
+        byte[] dressed = c.cosmetics.isEmpty() ? null : Cosmetics.compose();
+        skin = dressed != null ? register(dressed) : load("skins", c.skin);
         cape = load("capes", JetClient.CFG.cape);
+    }
+
+    private static Identifier register(byte[] png) {
+        try {
+            Identifier id = Identifier.fromNamespaceAndPath("jetclient", "dressed");
+            NativeImage img = NativeImage.read(new java.io.ByteArrayInputStream(png));
+            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "jet dressed", img));
+            return id;
+        } catch (Exception e) {
+            status = "Could not add cosmetics";
+            return null;
+        }
     }
 
     private static Identifier load(String folder, String name) {
@@ -39,7 +55,7 @@ public class Textures {
             NativeImage img;
             int built = Arrays.asList(BUILT_IN).indexOf(name);
             if (folder.equals("capes") && built >= 0) {
-                img = gradient(built);
+                img = logoCape(built);
             } else {
                 try (InputStream in = Files.newInputStream(Config.DIR.resolve(folder).resolve(name))) {
                     img = NativeImage.read(in);
@@ -61,15 +77,20 @@ public class Textures {
         }
     }
 
-        private static NativeImage gradient(int style) {
+        /** A cape with the Jet logo in the chosen colour. */
+    private static NativeImage logoCape(int style) {
+        int[] colors = {JetClient.accent() & 0xFFFFFF, 0xB6FF1A, 0x3AA8FF, 0xA970FF, 0xFF4050, 0xFFC933, 0xF4F4F4, 0x2A2A32};
+        int mark = colors[style], bg = style == 7 ? 0xFF050507 : 0xFF101216;
         NativeImage img = new NativeImage(64, 32, true);
-        int[][] ends = {{10, 10, 14, 60, 60, 75}, {10, 20, 60, 40, 170, 255}, {60, 10, 80, 255, 130, 60}};
-        int[] e = ends[style];
-        for (int x = 0; x < 64; x++) for (int y = 0; y < 32; y++) {
-            float t = Math.min(1f, y / 17f);
-            int r = (int) (e[0] + (e[3] - e[0]) * t), g = (int) (e[1] + (e[4] - e[1]) * t), b = (int) (e[2] + (e[5] - e[2]) * t);
-            img.setPixel(x, y, 0xFF000000 | r << 16 | g << 8 | b);
-        }
+        for (int x = 0; x < 64; x++)
+            for (int y = 0; y < 32; y++) img.setPixel(x, y, bg);
+        for (int y = 0; y < 10; y++)
+            for (int x = 0; x < 10; x++)
+                if (Fx.LOGO[1 + y * 14 / 10].charAt(1 + x * 14 / 10) == '#') {
+                    img.setPixel(1 + x, 4 + y, 0xFF000000 | mark);
+                    img.setPixel(12 + x, 4 + y, 0xFF000000 | mark);
+                }
+        for (int x = 1; x < 11; x++) img.setPixel(x, 16, 0xFF000000 | mark);
         return img;
     }
 

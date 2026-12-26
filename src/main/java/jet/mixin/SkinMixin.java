@@ -1,6 +1,5 @@
 package jet.mixin;
 
-import jet.JetClient;
 import jet.Textures;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -25,7 +24,7 @@ public class SkinMixin {
                 custom ? new ClientAsset.ResourceTexture(Textures.skin, Textures.skin) : o.body(),
                 cape != null ? cape : o.cape(),
                 cape != null ? cape : o.elytra(),
-                custom ? (JetClient.CFG.slim ? PlayerModelType.SLIM : PlayerModelType.WIDE) : o.model(),
+                custom ? (Textures.slim ? PlayerModelType.SLIM : PlayerModelType.WIDE) : o.model(),
                 o.secure()));
     }
 }
