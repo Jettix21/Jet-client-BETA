@@ -5,7 +5,6 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -164,7 +163,7 @@ public class JetMenu extends Screen {
     private void toggle(String text, boolean on, Runnable r) { button(text + ": " + (on ? "ON" : "OFF"), r); }
 
     private void folder(String name) {
-        button("Open " + name + " folder", () -> Util.getPlatform().openFile(Config.DIR.resolve(name).toFile()));
+        button("Open " + name + " folder", () -> Online.open(Config.DIR.resolve(name).toString()));
     }
 
     private EditBox field(String hint, String value, int max, Consumer<String> change) {

@@ -19,7 +19,7 @@ public class JetTitleScreen extends Screen {
                 () -> minecraft.gui.setScreen(new SelectWorldScreen(this)),
                 () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)),
                 () -> minecraft.gui.setScreen(new JetMenu(this)),
-                () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options, false)),
+                () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)),
                 () -> minecraft.stop()};
         int style = JetClient.CFG.menuStyle;
         for (int i = 0; i < 5; i++) {

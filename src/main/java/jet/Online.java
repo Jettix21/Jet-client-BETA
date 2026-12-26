@@ -2,7 +2,6 @@ package jet;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.util.Util;
 import java.io.*;
 import java.net.*;
 import java.net.http.*;
@@ -20,6 +19,15 @@ public class Online {
     private static final String REDIRECT = "http://127.0.0.1:8888/callback";
 
     private static String enc(String s) { return URLEncoder.encode(s, StandardCharsets.UTF_8); }
+
+    /** Opens a web address or folder with the computer's default app. */
+    public static void open(String target) {
+        String os = System.getProperty("os.name").toLowerCase();
+        String[] cmd = os.contains("win")
+                ? new String[]{"rundll32", "url.dll,FileProtocolHandler", target}
+                : new String[]{os.contains("mac") ? "open" : "xdg-open", target};
+        try { new ProcessBuilder(cmd).start(); } catch (IOException e) { e.printStackTrace(); }
+    }
 
     public static void youtube() {
         Config c = JetClient.CFG;
@@ -56,7 +64,7 @@ public class Online {
             server = s;
             Thread.startVirtualThread(() -> waitForLogin(s, id, verifier, state));
             spotifyStatus = "Finish login in your browser";
-            Util.getPlatform().openUri("https://accounts.spotify.com/authorize?response_type=code&client_id=" + enc(id)
+            open("https://accounts.spotify.com/authorize?response_type=code&client_id=" + enc(id)
                     + "&redirect_uri=" + enc(REDIRECT) + "&code_challenge_method=S256&code_challenge=" + challenge
                     + "&state=" + state + "&scope=" + enc("user-read-currently-playing user-modify-playback-state"));
         } catch (Exception e) { spotifyStatus = "Could not start login: " + e.getMessage(); }
