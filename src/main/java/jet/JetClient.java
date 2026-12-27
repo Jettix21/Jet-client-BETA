@@ -12,6 +12,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -83,6 +85,14 @@ public class JetClient implements ClientModInitializer {
         return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.7f, 1f);
     }
 
+    /** Text in the chosen font, when the font is set to client only. */
+    public static Component t(String s) {
+        var text = Component.literal(s);
+        if (CFG.font.equals("Minecraft") || CFG.fontWholeGame) return text;
+        return text.withStyle(style -> style.withFont(new FontDescription.Resource(
+                Identifier.fromNamespaceAndPath("jetclient", "jet"))));
+    }
+
     public static int accent() { return CFG.christmas ? 0xFFFF4D5E : 0xFF000000 | hex(CFG.theme, 0xB6FF1A); }
 
     /** The theme colour darkened, for panels. */
@@ -122,9 +132,9 @@ public class JetClient implements ClientModInitializer {
     private static int box(GuiGraphicsExtractor g, int y, String s, int size) {
         var font = Minecraft.getInstance().font;
         start(g, 4, y, size);
-        g.fill(0, 0, font.width(s) + 10, 13, argb(0, CFG.hudOpacity));
+        g.fill(0, 0, font.width(t(s)) + 10, 13, argb(0, CFG.hudOpacity));
         g.fill(0, 0, 2, 13, accent());
-        g.text(font, s, 6, 3, 0xFFFFFFFF, true);
+        g.text(font, t(s), 6, 3, 0xFFFFFFFF, true);
         g.pose().popMatrix();
         return y + 15 * size / 100 + 1;
     }
@@ -132,7 +142,7 @@ public class JetClient implements ClientModInitializer {
     private static void key(GuiGraphicsExtractor g, int x, int y, int w, String label, boolean down) {
         g.fill(x, y, x + w, y + 20, down ? accent() : argb(0, CFG.keyAlpha));
         g.fill(x, y, x + w, y + 1, argb(0xFFFFFF, CFG.keyAlpha / 2));
-        g.centeredText(Minecraft.getInstance().font, label, x + w / 2, y + 6, down ? 0xFF000000 : 0xFFFFFFFF);
+        g.centeredText(Minecraft.getInstance().font, t(label), x + w / 2, y + 6, down ? 0xFF000000 : 0xFFFFFFFF);
     }
 
     private static void hud(GuiGraphicsExtractor g) {

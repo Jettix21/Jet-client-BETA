@@ -46,20 +46,31 @@ public class Sfx {
 
     private static double tone(double f, double t) { return Math.sin(2 * Math.PI * f * t); }
 
-    /** Soft bubble pop for menu clicks. */
+    public static final String[] KEY_STYLES = {"Creamy", "Clacky", "Bubbly", "Thocky"};
+
+    /** A quiet, rounded tap for menu clicks. */
     public static void pop(int step) {
-        double base = 420 + step * 22;
-        play("pop" + step, () -> pcm(0.11, t -> (tone(base + 2600 * t, t) * 0.55 + tone(base * 2, t) * 0.12)
-                * Math.min(1, t / 0.004) * Math.exp(-t * 38)));
+        play("tap", () -> pcm(0.07, t -> (tone(520 - 1400 * t, t) * 0.22 + tone(260, t) * 0.1)
+                * Math.min(1, t / 0.006) * Math.exp(-t * 60)));
     }
 
-    /** Deep "thock" like a mechanical keyboard. */
     public static void key(int variant) {
-        play("key" + variant, () -> {
+        int style = JetClient.CFG.keyStyle;
+        play("key" + style + "-" + variant, () -> {
             Random r = new Random(variant);
-            return pcm(0.09, t -> (r.nextDouble() * 2 - 1) * 0.5 * Math.exp(-t * 420)
-                    + tone(150 + variant * 14, t) * 0.6 * Math.exp(-t * 70)
-                    + tone(1900 + variant * 90, t) * 0.12 * Math.exp(-t * 180));
+            double[] soft = {0};
+            double v = 1 + variant * 0.05;
+            return switch (style) {
+                case 1 -> pcm(0.06, t -> (r.nextDouble() * 2 - 1) * 0.45 * Math.exp(-t * 300)
+                        + tone(3100 * v, t) * 0.2 * Math.exp(-t * 160) + tone(900 * v, t) * 0.2 * Math.exp(-t * 110));
+                case 2 -> pcm(0.09, t -> tone((380 + 3800 * t) * v, t) * 0.5 * Math.min(1, t / 0.004) * Math.exp(-t * 45));
+                case 3 -> pcm(0.11, t -> tone(110 * v, t) * 0.75 * Math.min(1, t / 0.002) * Math.exp(-t * 48)
+                        + tone(330 * v, t) * 0.18 * Math.exp(-t * 90) + (r.nextDouble() * 2 - 1) * 0.2 * Math.exp(-t * 600));
+                default -> pcm(0.09, t -> {
+                    soft[0] += 0.22 * ((r.nextDouble() * 2 - 1) - soft[0]); // muffled noise
+                    return soft[0] * 0.8 * Math.exp(-t * 130) + tone(240 * v, t) * 0.4 * Math.exp(-t * 75);
+                });
+            };
         });
     }
 

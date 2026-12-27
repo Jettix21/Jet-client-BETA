@@ -16,14 +16,18 @@ public class Sidebar {
         if (cfg.scoreboardHidden || mc.level == null) return;
         Scoreboard board = mc.level.getScoreboard();
         Objective obj = board.getDisplayObjective(DisplaySlot.SIDEBAR);
+        if (obj == null)
+            for (DisplaySlot slot : DisplaySlot.values())
+                if (slot.name().startsWith("TEAM_") && (obj = board.getDisplayObjective(slot)) != null) break;
         if (obj == null) {
             if (cfg.donutOld) Donut.draw(g, java.util.List.of());
             return;
         }
 
         var font = mc.font;
+        final Objective shown = obj;
         var format = obj.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
-        var lines = board.listPlayerScores(obj).stream()
+        var lines = board.listPlayerScores(shown).stream()
                 .filter(e -> !e.isHidden())
                 .sorted(Comparator.comparingInt((PlayerScoreEntry e) -> e.value()).reversed()
                         .thenComparing(e -> e.owner(), String.CASE_INSENSITIVE_ORDER))

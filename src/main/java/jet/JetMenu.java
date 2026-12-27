@@ -15,9 +15,7 @@ import java.util.function.IntConsumer;
 
 public class JetMenu extends Screen {
     private static final String[] TABS = {"Scoreboard", "Skins", "Capes", "Custom Sky", "Text", "Keyboard",
-            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather", "Crosshair", "Cursor", "Overlay", "Cosmetics", "Motion Blur", "Utilities", "PvP", "Fonts"};
-    private static final int PER_PAGE = 16;
-    private static int page = 0;
+            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather", "Crosshair", "Cursor", "Overlay", "Cosmetics", "Motion Blur", "Utilities", "PvP", "Fonts", "Highlighter"};
     // our own 9x9 pixel icons
     private static final String[][] ICONS = {
             ic("#.#####", ".......", "#.#####", ".......", "#.#####"), ic("..###..", "..###..", "...#...", ".#####.", "#.###.#"),
@@ -31,7 +29,8 @@ public class JetMenu extends Screen {
             ic("...#...", "...#...", "##...##", "...#...", "...#..."), ic("##.....", "####...", "######.", "###....", "#..#..."),
             ic("#######", "##...##", "#.....#", "##...##", "#######"), ic(".#...#.", "###.###", ".#####.", ".#####.", ".#####."),
             ic("..#####", "#####..", "...####", ".####..", "..#####"), ic("#####..", "#...#..", "#...#..", "#...#..", "##.##.."),
-            ic("#....##", ".#..##.", "..###..", "..###..", ".#...#."), ic("...#...", "..#.#..", ".#...#.", ".#####.", "##...##")};
+            ic("#....##", ".#..##.", "..###..", "..###..", ".#...#."), ic("...#...", "..#.#..", ".#...#.", ".#####.", "##...##"),
+            ic(".#####.", "#.....#", "#..#..#", "#.....#", ".#####.")};
     private static String[] ic(String... rows) { return rows; }
     private static int tab = 0;
     private final Screen parent;
@@ -46,25 +45,23 @@ public class JetMenu extends Screen {
 
     @Override
     protected void init() {
-        left = width / 2 - 200;
+        left = width / 2 - 213;
         top = height / 2 - 119;
-        for (int i = page * PER_PAGE; i < Math.min(TABS.length, (page + 1) * PER_PAGE); i++) {
+        for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 10, top + 26 + (i % PER_PAGE) * 12, 90, 11, TABS[i], i == tab, ICONS[i],
-                    () -> { tab = n; binding = false; Textures.status = ""; Extras.status = ""; Extras.sound(0.7f + n % 16 * 0.07f); rebuildWidgets(); }));
+            addRenderableWidget(new JetButton(left + 4 + (i / 12) * 78, top + 30 + (i % 12) * 16, 76, 14, TABS[i], i == tab, ICONS[i],
+                    () -> { tab = n; binding = false; Textures.status = ""; Extras.status = ""; Extras.sound(1f); rebuildWidgets(); }));
         }
-        addRenderableWidget(new JetButton(left + 10, top + 221, 90, 13, page == 0 ? "More tabs >" : "< Back", false, null,
-                () -> { page = 1 - page; rebuildWidgets(); }));
         row = top + 30;
         note = "";
         Config c = JetClient.CFG;
         switch (tab) {
             case 0 -> {
-                addRenderableWidget(new JetButton(left + 186, top + 5, 76, 16, "Copy text", false, null, () -> {
+                addRenderableWidget(new JetButton(left + 245, top + 5, 70, 16, "Copy text", false, null, () -> {
                     minecraft.keyboardHandler.setClipboard(Donut.lastRaw);
                     note = "Copied. Paste it in the chat with Claude.";
                 }));
-                addRenderableWidget(new JetButton(left + 270, top + 5, 120, 16, "Old Donut: " + (c.donutOld ? "ON" : "OFF"),
+                addRenderableWidget(new JetButton(left + 319, top + 5, 104, 16, "Old Donut: " + (c.donutOld ? "ON" : "OFF"),
                         false, null, () -> { c.donutOld ^= true; c.save(); rebuildWidgets(); }));
                 half(0, "Hidden: " + (c.scoreboardHidden ? "YES" : "NO"), () -> c.scoreboardHidden ^= true);
                 String[] presets = {"000000", "1E2A78", "4B1E78", "7A1420", "0F5A32"};
@@ -112,6 +109,7 @@ public class JetMenu extends Screen {
                 slider("Opacity", 0, 100, c.keyAlpha, v -> c.keyAlpha = v);
                 slider("Size %", 60, 200, c.keySize, v -> c.keySize = v);
                 toggle("Satisfying key sounds", c.keySounds, () -> c.keySounds ^= true);
+                button("Sound: " + Sfx.KEY_STYLES[c.keyStyle], () -> { c.keyStyle = (c.keyStyle + 1) % 4; Sfx.key(0); });
             }
             case 6 -> {
                 EditBox name = field("Minecraft username", "", 16, s -> {});
@@ -225,14 +223,25 @@ public class JetMenu extends Screen {
                 toggle("Small totem", c.smallTotem, () -> { c.smallTotem ^= true; Packs.smallTotem(c.smallTotem); });
                 note = "Optimizers can get you banned. Check rules!";
             }
-            default -> {
+            case 22 -> {
                 button("Font: " + c.font.replace(".ttf", ""), () -> {
                     var all = Packs.fonts();
                     c.font = next(all, c.font);
                     Packs.font(c.font);
                 });
+                button("Applies to: " + (c.fontWholeGame ? "Whole game" : "Client only"), () -> {
+                    c.fontWholeGame ^= true;
+                    Packs.font(c.font);
+                });
                 folder("fonts");
-                note = "Changes all game text. Drop .ttf files in.";
+                note = "Drop .ttf files in the folder.";
+            }
+            default -> {
+                toggle("Highlight enemies", c.highlight, () -> c.highlight ^= true);
+                toggle("Players", c.highlightPlayers, () -> c.highlightPlayers ^= true);
+                toggle("Hostile mobs", c.highlightMobs, () -> c.highlightMobs ^= true);
+                button("Color: " + JetClient.COLOR_NAMES[c.highlightColor], () -> c.highlightColor = (c.highlightColor + 1) % 7);
+                note = "Only people you can see. Check server rules.";
             }
         }
     }
@@ -244,19 +253,19 @@ public class JetMenu extends Screen {
     }
 
     private void button(String text, Runnable r) {
-        addRenderableWidget(new JetButton(left + 120, row, 250, 18, text, false, null,
+        addRenderableWidget(new JetButton(left + 171, row, 250, 18, text, false, null,
                 () -> { r.run(); JetClient.CFG.save(); rebuildWidgets(); }));
         row += 22;
     }
 
     private void half(int side, String text, Runnable r) {
-        addRenderableWidget(new JetButton(left + 120 + side * 127, row, 123, 18, text, false, null,
+        addRenderableWidget(new JetButton(left + 171 + side * 127, row, 123, 18, text, false, null,
                 () -> { r.run(); JetClient.CFG.save(); rebuildWidgets(); }));
     }
 
     private void slider(String name, int min, int max, int current, IntConsumer set) {
         double start = Math.max(0, Math.min(1, (current - min) / (double) (max - min)));
-        addRenderableWidget(new AbstractSliderButton(left + 120, row, 250, 18, Component.literal(name + ": " + current), start) {
+        addRenderableWidget(new AbstractSliderButton(left + 171, row, 250, 18, Component.literal(name + ": " + current), start) {
             private int get() { return min + (int) Math.round(value * (max - min)); }
             @Override
             protected void updateMessage() { setMessage(Component.literal(name + ": " + get())); }
@@ -273,7 +282,7 @@ public class JetMenu extends Screen {
     }
 
     private EditBox field(String hint, String value, int max, Consumer<String> change) {
-        EditBox f = new EditBox(font, left + 120, row, 250, 18, Component.literal(hint));
+        EditBox f = new EditBox(font, left + 171, row, 250, 18, Component.literal(hint));
         f.setMaxLength(max);
         f.setValue(value);
         f.setHint(Component.literal(hint));
@@ -286,12 +295,12 @@ public class JetMenu extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         g.fill(0, 0, width, height, 0x70000000);
-        JetClient.glass(g, left, top, 104, 238, JetClient.shadeOf(.22f, 0xF0), JetClient.shadeOf(.6f, 0xFF));
-        JetClient.glass(g, left + 108, top, 292, 238, 0xE40C0E0A, JetClient.shadeOf(.6f, 0xFF));
+        JetClient.glass(g, left, top, 162, 238, JetClient.shadeOf(.22f, 0xF0), JetClient.shadeOf(.6f, 0xFF));
+        JetClient.glass(g, left + 165, top, 262, 238, 0xE40C0E0A, JetClient.shadeOf(.6f, 0xFF));
         Fx.logo(g, left + 8, top + 4, 1);
         if (JetClient.CFG.christmas) {
             Gadgets.santaHat(g, left + 4, top - 5, 1);
-            Gadgets.lights(g, left + 112, top + 1, 284);
+            Gadgets.lights(g, left + 169, top + 1, 254);
             Fx.weather(g, 25);
         }
         g.text(font, "JET", left + 34, top + 10, 0xFFFFFFFF, false);
@@ -300,7 +309,7 @@ public class JetMenu extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.text(font, TABS[tab], left + 120, top + 10, JetClient.accent(), true);
+        g.text(font, JetClient.t(TABS[tab]), left + 171, top + 10, JetClient.accent(), true);
         String status = switch (tab) {
             case 1, 2, 6, 18 -> Textures.status;
             case 15 -> Extras.status;
@@ -310,9 +319,9 @@ public class JetMenu extends Screen {
             case 8 -> Online.spotifyStatus + "  " + Online.song;
             default -> "";
         };
-        if (tab == 15 && !JetClient.CFG.cross.equals("Vanilla")) Extras.crosshair(g, left + 245, top + 190);
-        g.text(font, font.plainSubstrByWidth(status, 270), left + 120, top + 208, 0xFFFFFFFF, false);
-        g.text(font, font.plainSubstrByWidth(note, 270), left + 120, top + 221, 0xFFA0A890, false);
+        if (tab == 15 && !JetClient.CFG.cross.equals("Vanilla")) Extras.crosshair(g, left + 296, top + 190);
+        g.text(font, font.plainSubstrByWidth(status, 250), left + 171, top + 208, 0xFFFFFFFF, false);
+        g.text(font, font.plainSubstrByWidth(note, 250), left + 171, top + 221, 0xFFA0A890, false);
     }
 
     private void bind(InputConstants.Key key) {

@@ -30,7 +30,9 @@ public class Packs {
         try {
             if (name.equals("Minecraft")) { apply("JetFont", false); return; }
             Path pack = start("JetFont", "Jet Client font");
-            Path dir = pack.resolve("assets/minecraft/font");
+            boolean whole = JetClient.CFG.fontWholeGame;
+            String ns = whole ? "minecraft" : "jetclient";
+            Path dir = pack.resolve("assets/" + ns + "/font");
             Files.createDirectories(dir);
             Path ttf = dir.resolve("jet.ttf");
             if (name.endsWith(".ttf")) {
@@ -40,8 +42,9 @@ public class Packs {
                     Files.copy(in, ttf, StandardCopyOption.REPLACE_EXISTING);
                 }
             }
-            Files.writeString(dir.resolve("default.json"), "{\"providers\":["
-                    + "{\"type\":\"ttf\",\"file\":\"minecraft:jet.ttf\",\"size\":10,\"oversample\":4,\"shift\":[0,0.5]},"
+            Files.deleteIfExists(pack.resolve("assets/" + (whole ? "jetclient/font/jet.json" : "minecraft/font/default.json")));
+            Files.writeString(dir.resolve(whole ? "default.json" : "jet.json"), "{\"providers\":["
+                    + "{\"type\":\"ttf\",\"file\":\"" + ns + ":jet.ttf\",\"size\":10,\"oversample\":4,\"shift\":[0,0.5]},"
                     + "{\"type\":\"reference\",\"id\":\"minecraft:include/space\"},"
                     + "{\"type\":\"reference\",\"id\":\"minecraft:include/default\"},"
                     + "{\"type\":\"reference\",\"id\":\"minecraft:include/unifont\"}]}");

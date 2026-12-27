@@ -21,6 +21,8 @@ public class Config {
     public int blurStrength = 50;
     public boolean crystalOptimizer = false, anchorOptimizer = false, noFoodParticles = false, noExplosionParticles = false, smallTotem = false;
     public String font = "Minecraft", background = "Glossy black";
+    public boolean highlight = false, highlightPlayers = true, highlightMobs = false, fontWholeGame = false;
+    public int highlightColor = 3, keyStyle = 0;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
