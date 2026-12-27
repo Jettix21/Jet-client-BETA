@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jet Client, by Jettix</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0b1f33;--pine:#12402f;--berry:#d92d3a;--snow:#f4f8fc;--gold:#ffd25a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(#0b1f33,#0e3040 60%,#12402f);color:var(--snow);font:17px/1.6 Nunito,sans-serif}
+h1,h2{font-family:"Mountains of Christmas",cursive;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(3.5rem,12vw,7rem);text-shadow:0 4px 0 var(--berry)}h2{font-size:2.4rem;color:var(--gold)}
+h3{margin:0;font-size:1.1rem}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+.lights{display:flex;justify-content:space-around;border-top:3px solid #08160f}
+.lights i{width:12px;height:18px;border-radius:50%;background:var(--berry);box-shadow:0 0 14px currentColor;color:var(--berry);animation:tw 1.8s infinite}
+.lights i:nth-child(3n+2){background:#3be36b;color:#3be36b;animation-delay:.6s}.lights i:nth-child(3n){background:var(--gold);color:var(--gold);animation-delay:1.2s}
+@keyframes tw{50%{opacity:.35}}
+header,section,footer{max-width:820px;margin:auto;padding:48px 20px}header{text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;padding:14px}a{color:var(--snow)}
+.btn{display:inline-block;background:var(--berry);color:#fff;border:0;border-bottom:4px solid #8e1621;border-radius:10px;padding:12px 26px;font:700 1.1rem Nunito,sans-serif;text-decoration:none;cursor:pointer}
+ul.f{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px}
+ul.f li{border-top:2px dashed #ffffff40;padding:16px 0}ul.f p{margin:4px 0}
+details{background:#ffffff14;border-radius:8px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700}
+input,textarea{width:100%;margin:6px 0 12px;padding:10px;border-radius:8px;border:2px solid #ffffff50;background:#08182a;color:var(--snow);font:inherit}
+#issues li{margin:8px 0;overflow-wrap:anywhere}ol li{margin:8px 0}
+code{background:#00000050;padding:1px 6px;border-radius:4px}
+footer{text-align:center;font-size:.9rem}
+@media(prefers-reduced-motion:reduce){canvas{display:none}.lights i{animation:none}}
+</style></head><body>
+<canvas id="snow"></canvas><div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<nav><a href="#about">About</a><a href="#inside">What’s inside</a><a href="#install">How to install</a><a href="#faq">Questions</a><a href="#help">Issues</a></nav>
+<header><h1>Jet Client</h1><p>A Minecraft Java client mod that lets you change how your game looks and feels, wrapped up for Christmas.</p>
+<a class="btn" id="dl" href="https://github.com/Jettix21/Jet-client-BETA/releases/latest">Download the jar</a>
+<p><strong id="count">–</strong> total downloads</p></header>
+<section id="about"><h2>What is Jet Client?</h2><p>It is a Fabric mod for Minecraft 26.3. It adds its own start menu and an in-game menu where you set up your HUD, scoreboard, cosmetics and extras in one place.</p></section>
+<section id="inside"><h2>What’s inside</h2><ul class="f"><li><h3>Start menu</h3><p>Snow, rain or leaves, three layouts and changeable backgrounds.</p></li><li><h3>HUD</h3><p>FPS, armor, food saturation and keystrokes you can resize.</p></li><li><h3>Scoreboard</h3><p>Any color, plus a classic Donut SMP style with money changes.</p></li><li><h3>Looks</h3><p>Skins, Jet logo capes, cosmetics and a player totem. Only you see them.</p></li><li><h3>Screen</h3><p>Crosshairs, custom cursor, fonts, filters and sky color.</p></li><li><h3>360 look</h3><p>Look around yourself with a key you choose. Some servers ban it.</p></li><li><h3>Extras</h3><p>Music and sub count, a watch, AirPods music and a phone with games.</p></li><li><h3>PvP</h3><p>Crystal and anchor optimizers, fewer particles and a small totem. Check server rules first.</p></li></ul></section>
+<section id="install"><h2>How to install</h2><ol>
+<li>Install Fabric Loader for Minecraft 26.3 using the installer from <a href="https://fabricmc.net/use/installer/">fabricmc.net</a>.</li>
+<li>Download Fabric API for 26.3 from <a href="https://modrinth.com/mod/fabric-api">Modrinth</a>.</li>
+<li>Download the Jet Client jar with the button at the top. Pick the one without <code>-sources</code>.</li>
+<li>On Windows press <code>Win + R</code>, type <code>%appdata%\.minecraft</code> and open the <code>mods</code> folder. Make it if it is missing.</li>
+<li>Put both jars in <code>mods</code>, choose the Fabric profile in the launcher and press Play.</li></ol></section>
+<section id="faq"><h2>Questions and answers</h2><details><summary>Is Jet Client free?</summary><p>Yes. Download it from this page.</p></details><details><summary>Which version does it run on?</summary><p>Minecraft Java 26.3 with Fabric.</p></details><details><summary>Does it work on phones or consoles?</summary><p>No. It is a mod for Java Edition on a computer.</p></details><details><summary>Can other players see my skin or cape?</summary><p>No. Skins, capes, cosmetics and totems show only on your screen.</p></details><details><summary>Will it get me banned?</summary><p>It can. Optimizers and 360 look are not allowed on some servers, so read the rules before you turn them on.</p></details><details><summary>Why does Spotify or the sub count need setup?</summary><p>Spotify needs your own Client ID and Premium. The sub count needs a free YouTube API key.</p></details><details><summary>How do I open the menu?</summary><p>Press Right Shift in game.</p></details></section>
+<section id="help"><h2>Report an issue</h2><p>Sending opens GitHub, where you press the green button to post. You need a free GitHub account. Issues are public.</p>
+<form id="form"><label>Short title<input id="t" required maxlength="100"></label><label>What happened?<textarea id="b" rows="4" required></textarea></label><button class="btn">Send issue</button></form>
+<h3>Reported issues</h3><ul id="issues"><li>Loading…</li></ul><button class="btn" id="re" type="button">Refresh list</button></section>
+<footer><p>Created by Jettix.</p><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p></footer>
+<script>
+const REPO="Jettix21/Jet-client-BETA",API="https://api.github.com/repos/"+REPO;
+const get=p=>fetch(API+p).then(r=>{if(!r.ok)throw 0;return r.json()});
+get("/releases?per_page=100").then(rs=>{
+ const jar=a=>a.name.endsWith(".jar")&&!a.name.includes("sources");
+ count.textContent=rs.flatMap(r=>r.assets).filter(jar).reduce((s,a)=>s+a.download_count,0).toLocaleString();
+ const a=rs.filter(r=>!r.draft&&!r.prerelease).flatMap(r=>r.assets).find(jar);if(a)dl.href=a.browser_download_url;
+}).catch(()=>count.textContent="–");
+function load(){get("/issues?state=all&per_page=30").then(list=>{
+ issues.textContent="";const real=list.filter(i=>!i.pull_request);
+ if(!real.length)issues.innerHTML="<li>No issues yet.</li>";
+ real.forEach(i=>{const li=document.createElement("li"),a=document.createElement("a");a.href=i.html_url;a.textContent=i.title;li.append(a,i.state==="open"?" (open)":" (fixed or closed)");issues.append(li)});
+}).catch(()=>issues.innerHTML="<li>Could not load issues. Try again in a little while.</li>")}
+load();re.onclick=load;
+form.onsubmit=e=>{e.preventDefault();window.open("https://github.com/"+REPO+"/issues/new?title="+encodeURIComponent(t.value)+"&body="+encodeURIComponent(b.value),"_blank")};
+const c=snow,x=c.getContext("2d"),F=Array.from({length:120},()=>[Math.random(),Math.random(),1+Math.random()*2.5]);
+(function draw(n){c.width=innerWidth;c.height=innerHeight;x.fillStyle="#ffffffc0";
+ F.forEach((f,i)=>{x.beginPath();x.arc((f[0]*c.width+Math.sin(n/900+i)*18),(f[1]*c.height+n*f[2]/90)%c.height,f[2],0,7);x.fill()});requestAnimationFrame(draw)})(0);
+</script></body></html>
