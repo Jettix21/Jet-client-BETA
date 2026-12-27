@@ -15,7 +15,9 @@ import java.util.function.IntConsumer;
 
 public class JetMenu extends Screen {
     private static final String[] TABS = {"Scoreboard", "Skins", "Capes", "Custom Sky", "Text", "Keyboard",
-            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather", "Crosshair", "Cursor", "Overlay", "Cosmetics", "Motion Blur", "Utilities"};
+            "Steal Skin", "Subscribers", "Music", "Inventory", "360 Look", "HUD", "Theme", "Totem", "Weather", "Crosshair", "Cursor", "Overlay", "Cosmetics", "Motion Blur", "Utilities", "PvP", "Fonts"};
+    private static final int PER_PAGE = 16;
+    private static int page = 0;
     // our own 9x9 pixel icons
     private static final String[][] ICONS = {
             ic("#.#####", ".......", "#.#####", ".......", "#.#####"), ic("..###..", "..###..", "...#...", ".#####.", "#.###.#"),
@@ -28,7 +30,8 @@ public class JetMenu extends Screen {
             ic("..###..", "..#.#..", "#######", "..###..", "..#.#.."), ic("#..#..#", ".#.#.#.", "#######", ".#.#.#.", "#..#..#"),
             ic("...#...", "...#...", "##...##", "...#...", "...#..."), ic("##.....", "####...", "######.", "###....", "#..#..."),
             ic("#######", "##...##", "#.....#", "##...##", "#######"), ic(".#...#.", "###.###", ".#####.", ".#####.", ".#####."),
-            ic("..#####", "#####..", "...####", ".####..", "..#####"), ic("#####..", "#...#..", "#...#..", "#...#..", "##.##..")};
+            ic("..#####", "#####..", "...####", ".####..", "..#####"), ic("#####..", "#...#..", "#...#..", "#...#..", "##.##.."),
+            ic("#....##", ".#..##.", "..###..", "..###..", ".#...#."), ic("...#...", "..#.#..", ".#...#.", ".#####.", "##...##")};
     private static String[] ic(String... rows) { return rows; }
     private static int tab = 0;
     private final Screen parent;
@@ -45,11 +48,13 @@ public class JetMenu extends Screen {
     protected void init() {
         left = width / 2 - 200;
         top = height / 2 - 119;
-        for (int i = 0; i < TABS.length; i++) {
+        for (int i = page * PER_PAGE; i < Math.min(TABS.length, (page + 1) * PER_PAGE); i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 10, top + 26 + i * 10, 90, 9, TABS[i], i == tab, ICONS[i],
-                    () -> { tab = n; binding = false; Textures.status = ""; Extras.status = ""; Extras.sound(0.7f + n * 0.07f); rebuildWidgets(); }));
+            addRenderableWidget(new JetButton(left + 10, top + 26 + (i % PER_PAGE) * 12, 90, 11, TABS[i], i == tab, ICONS[i],
+                    () -> { tab = n; binding = false; Textures.status = ""; Extras.status = ""; Extras.sound(0.7f + n % 16 * 0.07f); rebuildWidgets(); }));
         }
+        addRenderableWidget(new JetButton(left + 10, top + 221, 90, 13, page == 0 ? "More tabs >" : "< Back", false, null,
+                () -> { page = 1 - page; rebuildWidgets(); }));
         row = top + 30;
         note = "";
         Config c = JetClient.CFG;
@@ -158,7 +163,7 @@ public class JetMenu extends Screen {
             case 13 -> {
                 EditBox who = field("Player username", "", 16, v -> {});
                 button("Make it my totem", () -> Totem.steal(who.getValue().trim()));
-                button("Normal totem", () -> { Totem.apply(false); Totem.status = "Normal totem"; });
+                button("Normal totem", () -> { Packs.apply("JetTotem", false); Totem.status = "Normal totem"; });
                 note = "Reloads resources. Only you see it.";
             }
             case 14 -> {
@@ -206,11 +211,28 @@ public class JetMenu extends Screen {
                 slider("Strength", 10, 100, c.blurStrength, v -> c.blurStrength = v);
                 note = "A streak effect when you turn, not true blur.";
             }
-            default -> {
+            case 20 -> {
                 toggle("Watch (shows the time)", c.watch, () -> c.watch ^= true);
                 toggle("AirPods (chill music)", c.airpods, () -> { c.airpods ^= true; Sfx.music(c.airpods); });
                 button("Open phone", () -> minecraft.gui.setScreen(new PhoneScreen()));
                 note = "Phone calls are pretend calls.";
+            }
+            case 21 -> {
+                toggle("Crystal optimizer", c.crystalOptimizer, () -> c.crystalOptimizer ^= true);
+                toggle("Anchor optimizer", c.anchorOptimizer, () -> c.anchorOptimizer ^= true);
+                toggle("No food particles", c.noFoodParticles, () -> c.noFoodParticles ^= true);
+                toggle("No explosion particles", c.noExplosionParticles, () -> c.noExplosionParticles ^= true);
+                toggle("Small totem", c.smallTotem, () -> { c.smallTotem ^= true; Packs.smallTotem(c.smallTotem); });
+                note = "Optimizers can get you banned. Check rules!";
+            }
+            default -> {
+                button("Font: " + c.font.replace(".ttf", ""), () -> {
+                    var all = Packs.fonts();
+                    c.font = next(all, c.font);
+                    Packs.font(c.font);
+                });
+                folder("fonts");
+                note = "Changes all game text. Drop .ttf files in.";
             }
         }
     }
@@ -284,6 +306,7 @@ public class JetMenu extends Screen {
             case 15 -> Extras.status;
             case 7 -> "Subscribers: " + Online.subs;
             case 13 -> Totem.status;
+            case 22 -> Packs.status;
             case 8 -> Online.spotifyStatus + "  " + Online.song;
             default -> "";
         };

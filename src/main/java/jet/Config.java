@@ -19,6 +19,8 @@ public class Config {
     public boolean donutOld = false;
     public boolean christmas = true, keySounds = false, motionBlur = false, watch = false, airpods = false;
     public int blurStrength = 50;
+    public boolean crystalOptimizer = false, anchorOptimizer = false, noFoodParticles = false, noExplosionParticles = false, smallTotem = false;
+    public String font = "Minecraft", background = "Glossy black";
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
@@ -37,6 +39,8 @@ public class Config {
             Files.createDirectories(DIR.resolve("capes"));
             Files.createDirectories(DIR.resolve("crosshairs"));
             Files.createDirectories(DIR.resolve("cursors"));
+            Files.createDirectories(DIR.resolve("fonts"));
+            Files.createDirectories(DIR.resolve("backgrounds"));
             Path f = DIR.resolve("config.json");
             if (Files.exists(f)) {
                 Config c = new GsonBuilder().create().fromJson(Files.readString(f), Config.class);

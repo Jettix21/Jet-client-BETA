@@ -56,12 +56,14 @@ public class Donut {
                     .orElse(new Row(label, "--", TINT[k], ICONS[k])));
         }
         rows = all;
+        Money.update(rows.get(0).value());
 
         Config c = JetClient.CFG;
         var font = Minecraft.getInstance().font;
-        int width = Math.max(font.width("Donut SMP"), font.width(region));
+        int width = Math.max(font.width("Donut SMP"), Math.max(font.width(region), font.width(Money.session())));
         for (Row r : rows) width = Math.max(width, 9 + font.width(r.label() + " " + r.value()));
-        int height = 14 + rows.size() * 10 + (region.isEmpty() ? 0 : 14);
+        width = Math.max(width, 9 + font.width("Money " + rows.get(0).value() + " " + Money.change()));
+        int height = 26 + rows.size() * 10 + (region.isEmpty() ? 0 : 14);
 
         g.pose().pushMatrix();
         g.pose().translate(g.guiWidth() - 3 + c.sbX, g.guiHeight() / 2f + c.sbY);
@@ -76,9 +78,12 @@ public class Donut {
                     if (r.icon()[j].charAt(i) == '#') g.fill(x + 3 + i, ly + j, x + 4 + i, ly + j + 1, r.color());
             g.text(font, r.label(), x + 12, ly, 0xFFFFFFFF, true);
             g.text(font, r.value(), x + 12 + font.width(r.label() + " "), ly, r.color(), true);
+            if (r.label().equals("Money"))
+                g.text(font, Money.change(), x + 12 + font.width(r.label() + " " + r.value() + " "), ly, Money.color(), true);
             ly += 10;
         }
-        if (!region.isEmpty()) g.text(font, region, x + 3, ly + 4, 0xFFA8A8A8, true);
+        g.text(font, Money.session(), x + 3, ly + 2, 0xFFCFCFCF, true);
+        if (!region.isEmpty()) g.text(font, region, x + 3, ly + 14, 0xFFA8A8A8, true);
         g.pose().popMatrix();
     }
 }

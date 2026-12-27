@@ -43,6 +43,7 @@ public class JetClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
                 ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> Extras.cursor(g, mouseX, mouseY)));
         Gadgets.init();
+        Pvp.init();
         ClientTickEvents.END_CLIENT_TICK.register(JetClient::tick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("jetclient", "hud"), (g, delta) -> hud(g));
         HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, old -> (g, delta) -> Sidebar.draw(g));
@@ -51,6 +52,8 @@ public class JetClient implements ClientModInitializer {
     private static void tick(Minecraft mc) {
         if (mc.gui.screen() instanceof TitleScreen) mc.gui.setScreen(new JetTitleScreen());
         Gadgets.tick(mc);
+        Pvp.tick(mc);
+        if (mc.level == null) Money.reset();
         if (ticks == 0) {
             Textures.loadSaved();
             Online.youtube();

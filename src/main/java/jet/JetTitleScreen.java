@@ -37,6 +37,11 @@ public class JetTitleScreen extends Screen {
             JetClient.CFG.save();
             rebuildWidgets();
         });
+        add(222, height - 24, 120, 18, "BG: " + JetClient.CFG.background.replaceAll("\\.(png|jpg)$", ""), () -> {
+            JetClient.CFG.background = Backgrounds.next(JetClient.CFG.background);
+            JetClient.CFG.save();
+            rebuildWidgets();
+        });
     }
 
     private void add(int x, int y, int w, int h, String label, Runnable r) {
@@ -45,9 +50,7 @@ public class JetTitleScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        g.fillGradient(0, 0, width, height, 0xFF121418, 0xFF000000);
-        g.fillGradient(0, 0, width, height / 2, 0x18FFFFFF, 0x01FFFFFF);
-        g.fillGradient(0, height * 2 / 3, width, height, 0x00000000, JetClient.shadeOf(.3f, 0x50));
+        Backgrounds.draw(g, width, height);
         Fx.weather(g, 140);
 
         int style = JetClient.CFG.menuStyle;
@@ -66,7 +69,7 @@ public class JetTitleScreen extends Screen {
         g.centeredText(font, "JET CLIENT", 0, 0, 0xFFFFFFFF);
         g.pose().popMatrix();
         g.fill(tx - 30, ty + 20, tx + 30, ty + 21, JetClient.accent());
-        g.text(font, "v2.4", width - 26, height - 12, 0xFF70767E, false);
+        g.text(font, "v2.5", width - 26, height - 12, 0xFF70767E, false);
     }
 
     @Override

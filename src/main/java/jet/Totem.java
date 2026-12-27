@@ -38,7 +38,7 @@ public class Totem {
                         "{\"pack\":{\"description\":\"Jet Client totem\",\"min_format\":84,\"max_format\":2048}}");
                 ImageIO.write(out, "png", item.resolve("totem_of_undying.png").toFile());
                 mc.execute(() -> {
-                    apply(true);
+                    Packs.apply(PACK, true);
                     status = "Your totem is now " + name;
                 });
             } catch (Exception e) {
@@ -49,16 +49,5 @@ public class Totem {
 
     private static void part(Graphics2D g, BufferedImage s, int sx, int sy, int sw, int sh, int x, int y, int w, int h) {
         g.drawImage(s, x, y, x + w, y + h, sx, sy, sx + sw, sy + sh, null);
-    }
-
-    public static void apply(boolean on) {
-        Minecraft mc = Minecraft.getInstance();
-        var repo = mc.getResourcePackRepository();
-        repo.reload();
-        String id = "file/" + PACK;
-        boolean was = repo.getSelectedIds().contains(id);
-        if (on) repo.addPack(id); else repo.removePack(id);
-        mc.options.updateResourcePacks(repo);
-        if (on && was) mc.reloadResourcePacks();
     }
 }
