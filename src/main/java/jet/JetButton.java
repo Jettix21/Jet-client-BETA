@@ -10,19 +10,21 @@ import net.minecraft.network.chat.Component;
 
 public class JetButton extends AbstractButton {
     private final Runnable action;
-    private final boolean selected;
-    private final String[] icon;
+    private final boolean selected, sidebar;
+    private float glow;
+    private long last = System.currentTimeMillis();
 
-    public JetButton(int x, int y, int w, int h, String label, boolean selected, String[] icon, Runnable action) {
+    public JetButton(int x, int y, int w, int h, String label, boolean selected, boolean sidebar, Runnable action) {
         super(x, y, w, h, Component.literal(label));
         this.action = action;
         this.selected = selected;
-        this.icon = icon;
+        this.sidebar = sidebar;
+        if (selected) glow = 1;
     }
 
     @Override
     public void onPress(InputWithModifiers input) {
-        if (icon == null) Extras.sound(1.2f);
+        Extras.sound(1f);
         action.run();
     }
 
@@ -35,19 +37,17 @@ public class JetButton extends AbstractButton {
     protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         var font = Minecraft.getInstance().font;
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-        boolean hot = isHoveredOrFocused() || selected;
-        int text = hot ? JetClient.accent() : 0xFFD8DCD0;
-        if (icon != null) { // sidebar row
-            if (hot) JetClient.glass(g, x, y, w, h, 0x28FFFFFF, 0x20FFFFFF);
-            if (selected) g.fill(x - 4, y + 2, x - 2, y + h - 2, JetClient.accent());
-            for (int r = 0; r < icon.length; r++)
-                for (int c = 0; c < icon[r].length(); c++)
-                    if (icon[r].charAt(c) == '#') g.fill(x + 3 + c, y + 3 + r, x + 4 + c, y + 4 + r, text);
-            g.text(font, JetClient.t(getMessage().getString()), x + 14, y + (h - 8) / 2, text, false);
-        } else {
-            JetClient.glass(g, x, y, w, h, hot ? JetClient.shadeOf(.5f, 0xC0) : 0x28FFFFFF, hot ? JetClient.accent() : 0x40FFFFFF);
-            g.centeredText(font, JetClient.t(getMessage().getString()), x + w / 2, y + (h - 8) / 2, hot ? 0xFFFFFFFF : text);
-        }
+        long now = System.currentTimeMillis();
+        float target = isHoveredOrFocused() || selected ? 1 : 0;
+        glow += (target - glow) * Math.min(1f, (now - last) / 90f); // smooth hover animation
+        last = now;
+        Component label = JetClient.t(getMessage().getString());
+        int text = glow > 0.5f ? 0xFFFFFFFF : 0xFFC8CCC0;
+        JetClient.glass(g, x, y, w, h, (int) (0x18 + glow * 0x40) << 24 | 0xFFFFFF, (int) (0x20 + glow * 0xA0) << 24 | JetClient.accent() & 0xFFFFFF);
+        int bar = (int) ((w - 8) * glow);
+        g.fill(x + w / 2 - bar / 2, y + h - 2, x + w / 2 + bar / 2, y + h - 1, JetClient.accent());
+        if (sidebar) g.text(font, label, x + 5 + (int) (glow * 2), y + (h - 8) / 2, selected ? JetClient.accent() : text, false);
+        else g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, text);
     }
 
     @Override

@@ -23,6 +23,9 @@ public class Config {
     public String font = "Minecraft", background = "Glossy black";
     public boolean highlight = false, highlightPlayers = true, highlightMobs = false, fontWholeGame = false;
     public int highlightColor = 3, keyStyle = 0;
+    public boolean sbClear = false, streamTimer = false, packCard = false, brb = false;
+    public String donutKey = "", handle = "", prize = "$1M", keyword = "!join";
+    public int minutes = 5, goal = 1000;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
@@ -41,7 +44,7 @@ public class Config {
             Files.createDirectories(DIR.resolve("capes"));
             Files.createDirectories(DIR.resolve("crosshairs"));
             Files.createDirectories(DIR.resolve("cursors"));
-            Files.createDirectories(DIR.resolve("fonts"));
+            Files.createDirectories(DIR.resolve("sounds"));
             Files.createDirectories(DIR.resolve("backgrounds"));
             Path f = DIR.resolve("config.json");
             if (Files.exists(f)) {

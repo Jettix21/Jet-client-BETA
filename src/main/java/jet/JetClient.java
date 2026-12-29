@@ -2,7 +2,6 @@ package jet;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -42,9 +41,8 @@ public class JetClient implements ClientModInitializer {
             else if (Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON)
                 Extras.crosshair(g, g.guiWidth() / 2, g.guiHeight() / 2);
         });
-        ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
-                ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> Extras.cursor(g, mouseX, mouseY)));
         Gadgets.init();
+        Stream.init();
         Pvp.init();
         ClientTickEvents.END_CLIENT_TICK.register(JetClient::tick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("jetclient", "hud"), (g, delta) -> hud(g));
@@ -58,11 +56,11 @@ public class JetClient implements ClientModInitializer {
         if (mc.level == null) Money.reset();
         if (ticks == 0) {
             Textures.loadSaved();
-            Online.youtube();
+            Packs.apply("JetFont", false);
         }
         ticks++;
-        if (ticks % 1200 == 0) Online.youtube();
-        if (ticks % 100 == 0) Online.nowPlaying();
+        Stream.tick(ticks);
+        if (ticks % 100 == 0 && mc.level != null) Donut.fetch();
         while (menuKey.consumeClick()) mc.gui.setScreen(new JetMenu(null));
 
         while (lookKey.consumeClick()) if (mc.gui.screen() == null) toggled = !toggled;
@@ -85,11 +83,9 @@ public class JetClient implements ClientModInitializer {
         return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.7f, 1f);
     }
 
-    /** Text in the chosen font, when the font is set to client only. */
+    /** Client text in Jet's own font. The rest of the game keeps the Minecraft font. */
     public static Component t(String s) {
-        var text = Component.literal(s);
-        if (CFG.font.equals("Minecraft") || CFG.fontWholeGame) return text;
-        return text.withStyle(style -> style.withFont(new FontDescription.Resource(
+        return Component.literal(s).withStyle(style -> style.withFont(new FontDescription.Resource(
                 Identifier.fromNamespaceAndPath("jetclient", "jet"))));
     }
 
@@ -151,13 +147,13 @@ public class JetClient implements ClientModInitializer {
         int w = g.guiWidth(), h = g.guiHeight();
         Extras.overlay(g);
         Gadgets.hud(g);
+        Stream.hud(g);
+        if (CFG.brb) return;
         int y = 4;
         if (CFG.weatherInGame && mc.gui.screen() == null) Fx.weather(g, 70);
         if (CFG.fps) y = box(g, y, "FPS " + mc.getFps(), CFG.fpsSize);
         if (CFG.saturation) y = box(g, y, String.format("Food %d  Sat %.1f", mc.player.getFoodData().getFoodLevel(),
                 mc.player.getFoodData().getSaturationLevel()), CFG.infoSize);
-        if (CFG.showSubs) y = box(g, y, "Subs " + Online.subs, CFG.infoSize);
-        if (CFG.showSong && !CFG.spotifyRefresh.isEmpty()) y = box(g, y, "\u266B " + Online.song, CFG.infoSize);
         if (CFG.armor) {
             start(g, 4, y, CFG.armorSize);
             int ay = 0;
@@ -172,7 +168,7 @@ public class JetClient implements ClientModInitializer {
         }
         if (CFG.showText) {
             start(g, w / 2f, 4, CFG.textSize);
-            g.centeredText(mc.font, CFG.text, 0, 0, color(CFG.textColor));
+            g.centeredText(mc.font, t(CFG.text), 0, 0, color(CFG.textColor));
             g.pose().popMatrix();
         }
         if (CFG.keys) {

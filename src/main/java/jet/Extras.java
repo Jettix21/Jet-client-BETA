@@ -12,7 +12,6 @@ import java.util.*;
 public class Extras {
     public static volatile String status = "";
     public static final String[] CROSS = {"Vanilla", "Cross", "Dot", "Circle", "Square", "T shape", "Gap", "X", "Heart", "Chevron"};
-    public static final String[] CURSORS = {"Off", "Arrow", "Dot", "Ring", "Jet"};
     public static final String[] OVERLAYS = {"Off", "Vignette", "Warm", "Cool", "Night", "Scanlines"};
     private static final Map<String, int[][]> CACHE = new HashMap<>();
 
@@ -118,48 +117,6 @@ public class Extras {
         } catch (Exception e) {
             status = "Clipboard has no valid JET1 code";
         }
-    }
-
-    private static boolean hidden;
-
-    private static void systemCursor(boolean hide) {
-        if (hide == hidden) return;
-        try {
-            Class.forName("org.lwjgl.sdl.SDLMouse").getMethod(hide ? "SDL_HideCursor" : "SDL_ShowCursor").invoke(null);
-        } catch (Exception e) { e.printStackTrace(); }
-        hidden = hide;
-    }
-
-    public static void cursor(GuiGraphicsExtractor g, int x, int y) {
-        Config c = JetClient.CFG;
-        systemCursor(!c.cursor.equals("Off"));
-        if (c.cursor.equals("Off")) return;
-        int color = JetClient.color(c.cursorColor);
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.pose().scale(c.cursorSize / 100f, c.cursorSize / 100f);
-        if (c.cursor.endsWith(".png")) {
-            int[][] px = image("cursors", c.cursor);
-            for (int j = 0; j < px.length; j++)
-                for (int i = 0; i < px[j].length; i++)
-                    if ((px[j][i] >>> 24) > 0) g.fill(i, j, i + 1, j + 1, px[j][i]);
-        } else if (c.cursor.equals("Arrow")) {
-            for (int j = 0; j < 11; j++) {
-                g.fill(0, j, j * 2 / 3 + 2, j + 1, 0xFF000000);
-                if (j > 0 && j < 10) g.fill(1, j, j * 2 / 3 + 1, j + 1, color);
-            }
-        } else if (c.cursor.equals("Jet")) {
-            for (int j = 1; j < 15; j++)
-                for (int i = 0; i < 16; i++)
-                    if (Fx.LOGO[j].charAt(15 - i) == '#') g.fill(i - 2, j - 2, i - 1, j - 1, color);
-        } else {
-            for (int j = -5; j <= 5; j++)
-                for (int i = -5; i <= 5; i++) {
-                    double d = Math.hypot(i, j);
-                    if (c.cursor.equals("Dot") ? d < 3 : d > 3.5 && d < 5) g.fill(i, j, i + 1, j + 1, color);
-                }
-        }
-        g.pose().popMatrix();
     }
 
     public static void overlay(GuiGraphicsExtractor g) {

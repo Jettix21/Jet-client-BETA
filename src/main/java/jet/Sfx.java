@@ -48,29 +48,92 @@ public class Sfx {
 
     public static final String[] KEY_STYLES = {"Creamy", "Clacky", "Bubbly", "Thocky"};
 
-    /** A quiet, rounded tap for menu clicks. */
+    /** Noise pushed through a resonant filter: the body of a real key hit. */
+    private static double[] knock(double[] out, double at, double freq, double q, double decay, double gain, Random r) {
+        double w = 2 * Math.PI * freq / RATE, alpha = Math.sin(w) / (2 * q), a0 = 1 + alpha;
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (int i = (int) (at * RATE); i < out.length; i++) {
+            double t = i / (double) RATE - at;
+            double x = (r.nextDouble() * 2 - 1) * Math.exp(-t * decay);
+            double y = (alpha * x - alpha * x2 + 2 * Math.cos(w) * y1 - (1 - alpha) * y2) / a0;
+            x2 = x1; x1 = x; y2 = y1; y1 = y;
+            out[i] += y * gain;
+        }
+        return out;
+    }
+
+    private static byte[] wave(double[] s, double volume) {
+        double peak = 0.0001;
+        for (double v : s) peak = Math.max(peak, Math.abs(v));
+        double k = volume / peak;
+        return pcm(s.length / (double) RATE, t -> s[Math.min(s.length - 1, (int) (t * RATE))] * k);
+    }
+
+    /** A short two-part "tick-pop" for menu clicks. */
     public static void pop(int step) {
-        play("tap", () -> pcm(0.07, t -> (tone(520 - 1400 * t, t) * 0.22 + tone(260, t) * 0.1)
-                * Math.min(1, t / 0.006) * Math.exp(-t * 60)));
+        play("tap", () -> {
+            Random r = new Random(7);
+            double[] s = new double[(int) (0.09 * RATE)];
+            knock(s, 0, 3200, 2, 900, 1.2, r);
+            for (int i = 0; i < s.length; i++) {
+                double t = i / (double) RATE - 0.008;
+                if (t > 0) s[i] += tone(620 + 900 * Math.min(t, 0.03), t) * 0.3 * Math.min(1, t / 0.002) * Math.exp(-t * 75);
+            }
+            return wave(s, 0.45);
+        });
     }
 
     public static void key(int variant) {
         int style = JetClient.CFG.keyStyle;
+        java.nio.file.Path own = Config.DIR.resolve("sounds").resolve(KEY_STYLES[style].toLowerCase() + ".wav");
+        if (java.nio.file.Files.exists(own)) {
+            PLAYER.execute(() -> {
+                try {
+                    Clip clip = CLIPS.get(own.toString());
+                    if (clip == null) {
+                        clip = AudioSystem.getClip();
+                        clip.open(AudioSystem.getAudioInputStream(own.toFile()));
+                        CLIPS.put(own.toString(), clip);
+                    }
+                    clip.stop();
+                    clip.setFramePosition(0);
+                    clip.start();
+                } catch (Exception e) { e.printStackTrace(); }
+            });
+            return;
+        }
         play("key" + style + "-" + variant, () -> {
-            Random r = new Random(variant);
-            double[] soft = {0};
-            double v = 1 + variant * 0.05;
-            return switch (style) {
-                case 1 -> pcm(0.06, t -> (r.nextDouble() * 2 - 1) * 0.45 * Math.exp(-t * 300)
-                        + tone(3100 * v, t) * 0.2 * Math.exp(-t * 160) + tone(900 * v, t) * 0.2 * Math.exp(-t * 110));
-                case 2 -> pcm(0.09, t -> tone((380 + 3800 * t) * v, t) * 0.5 * Math.min(1, t / 0.004) * Math.exp(-t * 45));
-                case 3 -> pcm(0.11, t -> tone(110 * v, t) * 0.75 * Math.min(1, t / 0.002) * Math.exp(-t * 48)
-                        + tone(330 * v, t) * 0.18 * Math.exp(-t * 90) + (r.nextDouble() * 2 - 1) * 0.2 * Math.exp(-t * 600));
-                default -> pcm(0.09, t -> {
-                    soft[0] += 0.22 * ((r.nextDouble() * 2 - 1) - soft[0]); // muffled noise
-                    return soft[0] * 0.8 * Math.exp(-t * 130) + tone(240 * v, t) * 0.4 * Math.exp(-t * 75);
-                });
-            };
+            Random r = new Random(31 + variant);
+            double v = 1 + (variant - 1.5) * 0.045;
+            double[] s = new double[(int) (0.16 * RATE)];
+            switch (style) {
+                case 1 -> { // clacky: bright and hard
+                    knock(s, 0, 2600 * v, 4, 420, 1.0, r);
+                    knock(s, 0.002, 4800 * v, 6, 600, 0.7, r);
+                    knock(s, 0.004, 900 * v, 5, 260, 0.5, r);
+                    knock(s, 0.085, 3400 * v, 5, 700, 0.25, r); // release
+                }
+                case 2 -> { // bubbly: a rising droplet
+                    for (int i = 0; i < s.length; i++) {
+                        double t = i / (double) RATE;
+                        s[i] = Math.sin(2 * Math.PI * v * (320 * t + 4200 * t * t)) * Math.min(1, t / 0.004) * Math.exp(-t * 42);
+                    }
+                    knock(s, 0, 1500 * v, 8, 500, 0.3, r);
+                }
+                case 3 -> { // thocky: deep and woody
+                    knock(s, 0, 240 * v, 6, 90, 1.6, r);
+                    knock(s, 0.003, 520 * v, 5, 170, 0.7, r);
+                    knock(s, 0.001, 1800 * v, 2, 700, 0.15, r);
+                    knock(s, 0.09, 380 * v, 5, 300, 0.2, r);
+                }
+                default -> { // creamy: soft, rounded, no sharp edge
+                    knock(s, 0.001, 480 * v, 3, 130, 1.3, r);
+                    knock(s, 0.004, 1100 * v, 4, 220, 0.6, r);
+                    knock(s, 0.007, 750 * v, 7, 150, 0.5, r);
+                    knock(s, 0.088, 900 * v, 4, 350, 0.18, r);
+                }
+            }
+            return wave(s, 0.7);
         });
     }
 

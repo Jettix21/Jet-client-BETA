@@ -57,8 +57,10 @@ public class Sidebar {
         g.pose().translate(g.guiWidth() - 3 + cfg.sbX, g.guiHeight() / 2f + cfg.sbY);
         g.pose().scale(scale, scale);
         int x = -width - 4, y = -height / 2;
-        g.fill(x, y, 0, y + 11, JetClient.argb(JetClient.hex(cfg.sbTitleColor, 0), Math.min(100, cfg.sbOpacity * 3 / 2)));
-        g.fill(x, y + 11, 0, y + height, JetClient.argb(JetClient.hex(cfg.sbColor, 0), cfg.sbOpacity));
+        if (!cfg.sbClear) {
+            g.fill(x, y, 0, y + 11, JetClient.argb(JetClient.hex(cfg.sbTitleColor, 0), Math.min(100, cfg.sbOpacity * 3 / 2)));
+            g.fill(x, y + 11, 0, y + height, JetClient.argb(JetClient.hex(cfg.sbColor, 0), cfg.sbOpacity));
+        }
         if (cfg.sbBorder) g.outline(x - 1, y - 1, width + 6, height + 2, JetClient.accent());
 
         int custom = JetClient.hex(cfg.sbTextColor, -1);

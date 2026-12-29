@@ -16,6 +16,8 @@ import java.util.*;
 public class Textures {
     public static Identifier skin, cape;
     public static String status = "";
+    static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(java.time.Duration.ofSeconds(8)).build();
     public static boolean slim;
     public static final String[] BUILT_IN = {"Jet Theme", "Jet Lime", "Jet Blue", "Jet Purple", "Jet Red", "Jet Gold", "Jet White", "Jet Black"};
 
@@ -32,21 +34,8 @@ public class Textures {
     public static void loadSaved() {
         Config c = JetClient.CFG;
         slim = c.skin.isEmpty() ? c.ownSlim : c.slim;
-        byte[] dressed = c.cosmetics.isEmpty() ? null : Cosmetics.compose();
-        skin = dressed != null ? register(dressed) : load("skins", c.skin);
+        skin = load("skins", c.skin);
         cape = load("capes", JetClient.CFG.cape);
-    }
-
-    private static Identifier register(byte[] png) {
-        try {
-            Identifier id = Identifier.fromNamespaceAndPath("jetclient", "dressed");
-            NativeImage img = NativeImage.read(new java.io.ByteArrayInputStream(png));
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "jet dressed", img));
-            return id;
-        } catch (Exception e) {
-            status = "Could not add cosmetics";
-            return null;
-        }
     }
 
     private static Identifier load(String folder, String name) {
@@ -95,7 +84,7 @@ public class Textures {
     }
 
     private static <T> T get(String url, HttpResponse.BodyHandler<T> handler) throws Exception {
-        var res = Online.HTTP.send(HttpRequest.newBuilder(URI.create(url)).build(), handler);
+        var res = HTTP.send(HttpRequest.newBuilder(URI.create(url)).build(), handler);
         if (res.statusCode() != 200) throw new Exception("HTTP " + res.statusCode());
         return res.body();
     }

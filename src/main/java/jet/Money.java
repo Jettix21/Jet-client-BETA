@@ -25,7 +25,7 @@ public class Money {
         }
     }
 
-    private static String format(double v) {
+    static String format(double v) {
         String[] units = {"", "K", "M", "B", "T"};
         int i = 0;
         while (v >= 1000 && i < 4) { v /= 1000; i++; }

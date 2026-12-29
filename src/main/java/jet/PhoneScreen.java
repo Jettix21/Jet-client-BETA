@@ -33,7 +33,7 @@ public class PhoneScreen extends Screen {
     private int py() { return height / 2 - 115; }
 
     private void add(int x, int y, int w, String label, Runnable r) {
-        addRenderableWidget(new JetButton(x, y, w, 18, label, false, null, r));
+        addRenderableWidget(new JetButton(x, y, w, 18, label, false, false, r));
     }
 
     @Override
