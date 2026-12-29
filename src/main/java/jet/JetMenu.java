@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -237,7 +236,11 @@ public class JetMenu extends Screen {
     private void folder(String name) {
         button("Open " + name + " folder", () -> {
             Config.DIR.resolve(name).toFile().mkdirs();
-            Util.getPlatform().openFile(Config.DIR.resolve(name).toFile());
+            String os = System.getProperty("os.name").toLowerCase();
+            String path = Config.DIR.resolve(name).toString();
+            String[] cmd = os.contains("win") ? new String[]{"explorer.exe", path}
+                    : new String[]{os.contains("mac") ? "open" : "xdg-open", path};
+            try { new ProcessBuilder(cmd).start(); } catch (java.io.IOException e) { e.printStackTrace(); }
         });
     }
 
