@@ -10,7 +10,11 @@ import java.util.regex.*;
 
 /** Streamer tools: giveaway, sub count, texture pack card, stream timer and BRB screen. */
 public class Stream {
-    public static final Set<String> ENTRIES = new LinkedHashSet<>();
+    public static final Set<String> ENTRIES = Collections.synchronizedSet(new LinkedHashSet<>());
+    private static final Deque<String> CHAT = new ArrayDeque<>();
+    private static List<String> spin = new ArrayList<>();
+    private static volatile java.net.Socket socket;
+    public static volatile String chatStatus = "Not connected";
     public static long endsAt, startedAt = System.currentTimeMillis(), wonAt;
     public static String winner = "";
     public static volatile String subs = "--", status = "";
@@ -32,16 +36,65 @@ public class Stream {
     public static void start() {
         ENTRIES.clear();
         winner = "";
-        endsAt = System.currentTimeMillis() + Math.max(1, JetClient.CFG.minutes) * 60_000L;
+        endsAt = System.currentTimeMillis() + Math.max(1, JetClient.CFG.seconds) * 1000L;
     }
 
     public static void draw() {
         List<String> list = new ArrayList<>(ENTRIES);
+        spin = list;
         winner = list.isEmpty() ? "" : list.get(new Random().nextInt(list.size()));
         wonAt = System.currentTimeMillis();
         endsAt = 0;
         status = winner.isEmpty() ? "Nobody entered" : "Winner: " + winner;
         Sfx.pop(0);
+    }
+
+    public static String clock(int seconds) { return String.format("%d:%02d", seconds / 60, seconds % 60); }
+
+    public static double subNumber() {
+        try {
+            String s = subs.replace(",", "");
+            double mult = s.endsWith("K") ? 1e3 : s.endsWith("M") ? 1e6 : 1;
+            return Double.parseDouble(mult > 1 ? s.substring(0, s.length() - 1) : s) * mult;
+        } catch (NumberFormatException e) { return 0; }
+    }
+
+    public static List<String> recentChat() {
+        synchronized (CHAT) { return new ArrayList<>(CHAT); }
+    }
+
+    /** Reads Twitch chat as an anonymous viewer, so no password or key is needed. */
+    public static void connect() {
+        String channel = JetClient.CFG.twitch.trim().toLowerCase(Locale.ROOT);
+        channel = channel.substring(channel.lastIndexOf('/') + 1).replace("@", "").replace("#", "");
+        try { if (socket != null) socket.close(); } catch (java.io.IOException ignored) {}
+        if (!channel.matches("[a-z0-9_]{3,25}")) { chatStatus = "Type your channel name"; return; }
+        String join = channel;
+        chatStatus = "Connecting...";
+        Thread.startVirtualThread(() -> {
+            try (var s = new java.net.Socket("irc.chat.twitch.tv", 6667)) {
+                socket = s;
+                var out = new java.io.PrintStream(s.getOutputStream(), true, "UTF-8");
+                out.print("NICK justinfan" + new Random().nextInt(90000) + "\r\nJOIN #" + join + "\r\n");
+                var in = new java.io.BufferedReader(new java.io.InputStreamReader(s.getInputStream(), "UTF-8"));
+                chatStatus = "Connected to " + join;
+                Pattern msg = Pattern.compile("^:([a-z0-9_]+)!\\S+ PRIVMSG #\\S+ :(.*)$");
+                for (String line; (line = in.readLine()) != null; ) {
+                    if (line.startsWith("PING")) { out.print("PONG :tmi.twitch.tv\r\n"); out.flush(); continue; }
+                    Matcher m = msg.matcher(line);
+                    if (!m.find()) continue;
+                    synchronized (CHAT) {
+                        CHAT.addLast(m.group(1) + ": " + m.group(2));
+                        while (CHAT.size() > 5) CHAT.removeFirst();
+                    }
+                    String word = JetClient.CFG.keyword.trim().toLowerCase(Locale.ROOT);
+                    if (endsAt != 0 && !word.isEmpty() && m.group(2).toLowerCase(Locale.ROOT).contains(word)) ENTRIES.add(m.group(1));
+                }
+                chatStatus = "Disconnected";
+            } catch (java.io.IOException e) {
+                chatStatus = "Disconnected";
+            }
+        });
     }
 
     public static void tick(int ticks) {
@@ -91,39 +144,22 @@ public class Stream {
             centered(g, "GIVEAWAY " + c.prize, w / 2, 24, 0xFF2EE62E);
             centered(g, String.format("%d:%02d  -  %d in", left / 60, left % 60, ENTRIES.size()), w / 2, 36, 0xFFFFFFFF);
             centered(g, "type " + c.keyword + " to join", w / 2, 48, 0xFFB8C0C8);
-            int bar = (int) (150 * (endsAt - now) / (Math.max(1, c.minutes) * 60_000.0));
+            int bar = (int) (150 * (endsAt - now) / (Math.max(1, c.seconds) * 1000.0));
             g.fill(w / 2 - 75, 60, w / 2 - 75 + Math.max(0, bar), 62, JetClient.accent());
-        } else if (!winner.isEmpty() && now - wonAt < 12000) {
-            double pop = Math.min(1, (now - wonAt) / 400.0);
-            int half = (int) (90 * pop);
-            card(g, w / 2 - half, 24, half * 2, 38);
-            if (pop == 1) {
-                centered(g, "WINNER: " + winner, w / 2, 30, 0xFFFFD54F);
-                centered(g, c.prize, w / 2, 44, 0xFF2EE62E);
-                for (int i = 0; i < 50; i++)
-                    g.fill(w / 2 - 110 + i * 41 % 220, (int) ((now - wonAt) / (12 + i % 7) + i * 17) % 120, w / 2 - 108 + i * 41 % 220,
-                            (int) ((now - wonAt) / (12 + i % 7) + i * 17) % 120 + 3, JetClient.color(1 + i % 5));
+        } else if (!winner.isEmpty() && now - wonAt < 3000 && !spin.isEmpty()) {
+            double t = 1 - (now - wonAt) / 3000.0;
+            int index = (int) (60 * (1 - t * t * t));
+            card(g, w / 2 - 90, 20, 180, 44);
+            centered(g, "Picking a winner...", w / 2, 24, 0xFF9AA0A8);
+            centered(g, "> " + spin.get(index % spin.size()) + " <", w / 2, 40, JetClient.color(1 + index % 5));
+        } else if (!winner.isEmpty() && now - wonAt < 14000) {
+            card(g, w / 2 - 90, 20, 180, 44);
+            centered(g, "WINNER: " + winner, w / 2, 28, 0xFFFFD54F);
+            centered(g, c.prize, w / 2, 44, 0xFF4CE08A);
+            for (int i = 0; i < 60; i++) {
+                int x = w / 2 - 130 + i * 41 % 260, y = (int) ((now - wonAt) / (10 + i % 7) + i * 17) % 130;
+                g.fill(x, y, x + 2, y + 3, JetClient.color(1 + i % 5));
             }
-        }
-        if (c.showSubs) {
-            card(g, w / 2 + 96, h - 42, 92, 30);
-            centered(g, "Subs " + subs, w / 2 + 142, h - 37, 0xFFFFFFFF);
-            double have = 0;
-            try {
-                String s = subs.replace(",", "");
-                double mult = s.endsWith("K") ? 1e3 : s.endsWith("M") ? 1e6 : 1;
-                have = Double.parseDouble(mult > 1 ? s.substring(0, s.length() - 1) : s) * mult;
-            } catch (NumberFormatException ignored) {}
-            if (c.goal > 0) {
-                g.fill(w / 2 + 102, h - 22, w / 2 + 182, h - 18, 0xFF30343C);
-                g.fill(w / 2 + 102, h - 22, w / 2 + 102 + (int) (80 * Math.min(1, have / c.goal)), h - 18, 0xFFFF3B46);
-            }
-        }
-        if (c.streamTimer) {
-            long s = (now - startedAt) / 1000;
-            card(g, w - 78, h - 62, 74, 18);
-            if (now / 600 % 2 == 0) g.fill(w - 72, h - 56, w - 67, h - 51, 0xFFFF3B46);
-            centered(g, String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), w - 36, h - 57, 0xFFFFFFFF);
         }
         if (c.packCard) {
             List<String> packs = mc.getResourcePackRepository().getSelectedIds().stream()

@@ -40,7 +40,7 @@ public class Sidebar {
                 .toList();
 
         Component title = obj.getDisplayName();
-        int width = font.width(title);
+        int width = font.width(title) + (cfg.sbHead ? 24 : 0);
         for (Line l : lines) width = Math.max(width, font.width(l.name()) + (l.scoreWidth() > 0 ? 8 + l.scoreWidth() : 0));
         int height = 11 + lines.size() * 9;
 
@@ -65,6 +65,7 @@ public class Sidebar {
 
         int custom = JetClient.hex(cfg.sbTextColor, -1);
         text(g, title, x + 2 + (width - font.width(title)) / 2, y + 2, custom);
+        if (cfg.sbHead) Head.draw(g, x + 2 + (width - font.width(title)) / 2 - 11, y + 1, 1);
         for (int i = 0; i < lines.size(); i++) {
             Line l = lines.get(i);
             text(g, l.name(), x + 2, y + 11 + i * 9, custom);

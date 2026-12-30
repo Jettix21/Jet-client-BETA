@@ -94,7 +94,9 @@ public class Donut {
             String extra = k == 0 ? " " + change : "";
             width = Math.max(width, 9 + font.width(JetClient.t(LABELS[k] + " " + values[k] + extra)));
         }
-        int height = 28 + KEYS.length * 10 + (region.isEmpty() ? 0 : 12);
+        int head = c.sbHead ? 12 : 0;
+        if (c.sbHead) width = Math.max(width, 12 + font.width(JetClient.t(Minecraft.getInstance().getUser().getName())));
+        int height = head + 28 + KEYS.length * 10 + (region.isEmpty() ? 0 : 12);
 
         g.pose().pushMatrix();
         g.pose().translate(g.guiWidth() - 3 + c.sbX, g.guiHeight() / 2f + c.sbY);
@@ -103,6 +105,11 @@ public class Donut {
         if (!c.sbClear) g.fill(x, y, 0, y + height, JetClient.argb(JetClient.hex(c.sbColor, 0), c.sbOpacity));
         g.centeredText(font, JetClient.t("Donut SMP"), x + (width + 6) / 2, y + 3, 0xFF12A8FF);
         int ly = y + 15;
+        if (c.sbHead) {
+            Head.draw(g, x + 3, ly, 1);
+            g.text(font, JetClient.t(Minecraft.getInstance().getUser().getName()), x + 14, ly, 0xFFFFFFFF, true);
+            ly += head;
+        }
         for (int k = 0; k < KEYS.length; k++) {
             for (int j = 0; j < ICONS[k].length; j++)
                 for (int i = 0; i < ICONS[k][j].length(); i++)

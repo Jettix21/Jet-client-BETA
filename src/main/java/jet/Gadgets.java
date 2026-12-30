@@ -18,6 +18,7 @@ public class Gadgets {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
                 ScreenKeyboardEvents.beforeKeyPress(screen).register((s, event) -> {
                     if (JetClient.CFG.keySounds && !(s instanceof PhoneScreen)) Sfx.key(Math.floorMod(event.key(), 4));
+                    // typing and menu keys use the same switch sound
                 }));
     }
 

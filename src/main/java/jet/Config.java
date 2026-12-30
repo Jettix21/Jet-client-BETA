@@ -26,6 +26,10 @@ public class Config {
     public boolean sbClear = false, streamTimer = false, packCard = false, brb = false;
     public String donutKey = "", handle = "", prize = "$1M", keyword = "!join";
     public int minutes = 5, goal = 1000;
+    public boolean ping = true, coords = false, sprint = false, sbHead = true, chatOverlay = false;
+    public String twitch = "";
+    public int seconds = 120, version = 0;
+    public java.util.Map<String, int[]> positions = new java.util.HashMap<>();
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
@@ -49,10 +53,24 @@ public class Config {
             Path f = DIR.resolve("config.json");
             if (Files.exists(f)) {
                 Config c = new GsonBuilder().create().fromJson(Files.readString(f), Config.class);
-                if (c != null) return c;
+                if (c != null) {
+                    if (c.version < 28) { // first run of 2.8: keyboard sounds on, removed features off
+                        c.keySounds = true;
+                        c.keyStyle = 0;
+                        c.motionBlur = false;
+                        c.showText = false;
+                        c.overlay = 0;
+                        c.version = 28;
+                        c.save();
+                    }
+                    return c;
+                }
             }
         } catch (Exception e) { e.printStackTrace(); }
-        return new Config();
+        Config fresh = new Config();
+        fresh.keySounds = true;
+        fresh.version = 28;
+        return fresh;
     }
 
     public void save() {

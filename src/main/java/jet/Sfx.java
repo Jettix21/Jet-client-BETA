@@ -46,7 +46,7 @@ public class Sfx {
 
     private static double tone(double f, double t) { return Math.sin(2 * Math.PI * f * t); }
 
-    public static final String[] KEY_STYLES = {"Creamy", "Clacky", "Bubbly", "Thocky"};
+    public static final String[] KEY_STYLES = {"Aula F75", "Creamy", "Clacky", "Bubbly", "Thocky"};
 
     /** Noise pushed through a resonant filter: the body of a real key hit. */
     private static double[] knock(double[] out, double at, double freq, double q, double decay, double gain, Random r) {
@@ -85,7 +85,7 @@ public class Sfx {
 
     public static void key(int variant) {
         int style = JetClient.CFG.keyStyle;
-        java.nio.file.Path own = Config.DIR.resolve("sounds").resolve(KEY_STYLES[style].toLowerCase() + ".wav");
+        java.nio.file.Path own = Config.DIR.resolve("sounds").resolve((style == 0 ? "f75" : KEY_STYLES[style].toLowerCase()) + ".wav");
         if (java.nio.file.Files.exists(own)) {
             PLAYER.execute(() -> {
                 try {
@@ -107,20 +107,27 @@ public class Sfx {
             double v = 1 + (variant - 1.5) * 0.045;
             double[] s = new double[(int) (0.16 * RATE)];
             switch (style) {
-                case 1 -> { // clacky: bright and hard
+                case 0 -> { // F75 style: deep, soft and creamy, with a quiet release
+                    knock(s, 0.001, 340 * v, 2.5, 150, 1.5, r);
+                    knock(s, 0.003, 720 * v, 3.5, 210, 0.75, r);
+                    knock(s, 0.002, 1500 * v, 2, 520, 0.22, r);
+                    knock(s, 0.006, 190 * v, 5, 110, 0.6, r);
+                    knock(s, 0.082, 620 * v, 4, 330, 0.2, r);
+                }
+                case 2 -> { // clacky: bright and hard
                     knock(s, 0, 2600 * v, 4, 420, 1.0, r);
                     knock(s, 0.002, 4800 * v, 6, 600, 0.7, r);
                     knock(s, 0.004, 900 * v, 5, 260, 0.5, r);
                     knock(s, 0.085, 3400 * v, 5, 700, 0.25, r); // release
                 }
-                case 2 -> { // bubbly: a rising droplet
+                case 3 -> { // bubbly: a rising droplet
                     for (int i = 0; i < s.length; i++) {
                         double t = i / (double) RATE;
                         s[i] = Math.sin(2 * Math.PI * v * (320 * t + 4200 * t * t)) * Math.min(1, t / 0.004) * Math.exp(-t * 42);
                     }
                     knock(s, 0, 1500 * v, 8, 500, 0.3, r);
                 }
-                case 3 -> { // thocky: deep and woody
+                case 4 -> { // thocky: deep and woody
                     knock(s, 0, 240 * v, 6, 90, 1.6, r);
                     knock(s, 0.003, 520 * v, 5, 170, 0.7, r);
                     knock(s, 0.001, 1800 * v, 2, 700, 0.15, r);

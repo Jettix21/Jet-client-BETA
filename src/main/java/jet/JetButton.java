@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 public class JetButton extends AbstractButton {
     private final Runnable action;
     private final boolean selected, sidebar;
+    private String[] icon;
     private float glow;
     private long last = System.currentTimeMillis();
 
@@ -20,6 +21,11 @@ public class JetButton extends AbstractButton {
         this.selected = selected;
         this.sidebar = sidebar;
         if (selected) glow = 1;
+    }
+
+    public JetButton withIcon(String[] rows) {
+        icon = rows;
+        return this;
     }
 
     @Override
@@ -46,7 +52,14 @@ public class JetButton extends AbstractButton {
         JetClient.glass(g, x, y, w, h, (int) (0x18 + glow * 0x40) << 24 | 0xFFFFFF, (int) (0x20 + glow * 0xA0) << 24 | JetClient.accent() & 0xFFFFFF);
         int bar = (int) ((w - 8) * glow);
         g.fill(x + w / 2 - bar / 2, y + h - 2, x + w / 2 + bar / 2, y + h - 1, JetClient.accent());
-        if (sidebar) g.text(font, label, x + 5 + (int) (glow * 2), y + (h - 8) / 2, selected ? JetClient.accent() : text, false);
+        if (sidebar) {
+            int color = selected ? JetClient.accent() : text, ix = x + 5 + (int) (glow * 2);
+            if (icon != null)
+                for (int r = 0; r < icon.length; r++)
+                    for (int c = 0; c < icon[r].length(); c++)
+                        if (icon[r].charAt(c) == '#') g.fill(ix + c, y + 5 + r, ix + c + 1, y + 6 + r, color);
+            g.text(font, label, ix + 12, y + (h - 8) / 2, color, false);
+        }
         else g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, text);
     }
 
