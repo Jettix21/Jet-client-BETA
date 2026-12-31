@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Every on-screen element. Each one can be dragged in the position editor. */
 public class Hud {
-    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems"};
+    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems", "plush"};
     /** Last drawn area of each element: x, y, width, height. */
     public static final Map<String, int[]> BOUNDS = new HashMap<>();
 
@@ -23,6 +23,7 @@ public class Hud {
             case "chat" -> c.chatOverlay && !c.twitch.isBlank();
             case "subs" -> c.showSubs;
             case "totems" -> c.totems;
+            case "plush" -> c.plushOn >= 0;
             default -> c.streamTimer;
         };
     }
@@ -37,6 +38,7 @@ public class Hud {
             case "chat" -> new int[]{150, 72};
             case "subs" -> new int[]{92, 26};
             case "totems" -> new int[]{36, 20};
+            case "plush" -> new int[]{40, 56};
             default -> new int[]{62, 14};
         };
     }
@@ -51,6 +53,7 @@ public class Hud {
             case "chat" -> new int[]{8, 700};
             case "subs" -> new int[]{990, 20};
             case "totems" -> new int[]{640, 930};
+            case "plush" -> new int[]{300, 900};
             default -> new int[]{990, 170};
         };
     }
@@ -177,6 +180,10 @@ public class Hud {
                     g.fill(6, 17, w - 6, 21, 0xFF30343C);
                     g.fill(6, 17, 6 + (int) ((w - 12) * Math.min(1, Stream.subNumber() / c.goal)), 21, 0xFFFF3B46);
                 }
+            }
+            case "plush" -> {
+                if (c.plushOn >= 0)
+                    Plushie.draw(g, c.plushies[c.plushOn], 2, 2 + (float) Math.sin(System.currentTimeMillis() / 380.0) * 2, 1.5f);
             }
             case "totems" -> {
                 int count = 0;

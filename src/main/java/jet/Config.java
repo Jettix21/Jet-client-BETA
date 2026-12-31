@@ -32,6 +32,10 @@ public class Config {
     public java.util.Map<String, int[]> positions = new java.util.HashMap<>();
     public int themeIndex = 0;
     public boolean welcome = true, totems = true, alerts = true, namePing = false, autoBal = false;
+    public boolean sbRound = true, sbThemed = false, seeThrough = false, ambient = true, menuSnow = true, lights = true;
+    public String[] custom = {"4C9CFF", "B26CFF", "2FE0C0", "FF6AAE"};
+    public String[] plushies = {"DrDonut", "Farex", "Jettism", "Dream", "Technoblade", "GeorgeNotFound", "Skeppy", "ImJettix"};
+    public int plushOn = -1;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
@@ -71,6 +75,12 @@ public class Config {
                         c.version = 29;
                         c.save();
                     }
+                    if (c.version < 30) {
+                        c.themeIndex = c.themeIndex == 10 ? 6 : 2;
+                        c.christmas = c.themeIndex == 6;
+                        c.version = 30;
+                        c.save();
+                    }
                     return c;
                 }
             }
@@ -78,7 +88,8 @@ public class Config {
         Config fresh = new Config();
         fresh.keySounds = true;
         fresh.version = 29;
-        fresh.themeIndex = 10;
+        fresh.themeIndex = 6;
+        fresh.version = 30;
         return fresh;
     }
 

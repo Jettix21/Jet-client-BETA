@@ -13,12 +13,13 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class JetMenu extends Screen {
-    private static final String[] TABS = {"HUD", "Scoreboard", "Stream", "Looks", "Crosshair", "World", "PvP", "Utilities", "Settings"};
+    private static final String[] TABS = {"HUD", "Scoreboard", "Stream", "Looks", "Plushies", "Themes", "Crosshair", "World", "PvP", "Utilities", "Settings"};
     private static final String[] ABOUT = {"What you see while playing", "Your sidebar, your way", "Tools for going live",
-            "Skins, capes and totem", "Aim in style", "Sky and weather", "Check server rules first", "Gadgets and 360 look", "Theme and sounds"};
+            "Skins, capes and totem", "Soft toys from any skin", "Colors and effects", "Aim in style", "Sky and weather", "Check server rules first", "Gadgets and 360 look", "Theme and sounds"};
     private static final String[][] ICONS = {
             ic("#######", "#.....#", "#.....#", "#######", "..###.."), ic("#.#####", ".......", "#.#####", ".......", "#.#####"),
             ic("#.....#", "#.###.#", "#.###.#", "#.###.#", "#.....#"), ic("#######", "#######", ".#####.", ".#####.", ".##.##."),
+            ic(".#...#.", "#######", "#.###.#", "#######", ".#...#."), ic(".####..", "#.#..#.", "###.###", "#....#.", ".####.."),
             ic("...#...", "...#...", "##...##", "...#...", "...#..."), ic("..##...", ".####..", "######.", "#######", "......."),
             ic("#....##", ".#..##.", "..###..", "..###..", ".#...#."), ic("#######", "#.#.#.#", "#######", "#.#.#.#", "#######"),
             ic("..###..", ".#.#.#.", "###.###", ".#.#.#.", "..###..")};
@@ -37,15 +38,28 @@ public class JetMenu extends Screen {
         this.parent = parent;
     }
 
+    private float k = 1;
+    private int vw, vh, pw, ph, cx, cw;
+    private Widgets.Slider held;
+    private int mouse;
+
     @Override
     protected void init() {
-        left = width / 2 - 210;
-        top = height / 2 - 118;
-        row = top + 38;
+        k = Math.max(0.45f, Math.min(1f, height / 380f)); // draw finer than the game's GUI scale
+        vw = (int) (width / k);
+        vh = (int) (height / k);
+        pw = Math.min(vw - 16, 620);
+        ph = Math.min(vh - 16, 350);
+        left = (vw - pw) / 2;
+        top = (vh - ph) / 2;
+        cx = left + 138;
+        cw = pw - 146;
+        row = top + 72;
+        held = null;
         labels.clear();
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 5, top + 36 + i * 18, 94, 16, TABS[i], i == tab, true, () -> {
+            addRenderableWidget(new JetButton(left + 8, top + 50 + i * 22, 118, 19, TABS[i], i == tab, true, () -> {
                 tab = n;
                 page = 0;
                 binding = false;
@@ -54,6 +68,8 @@ public class JetMenu extends Screen {
                 rebuildWidgets();
             }).withIcon(ICONS[i]));
         }
+        addRenderableWidget(new JetButton(left + pw - 92, top + 12, 80, 18, "Move HUD", false, false,
+                () -> minecraft.gui.setScreen(new HudEditScreen(this))));
         Config c = JetClient.CFG;
         switch (TABS[tab]) {
             case "HUD" -> {
@@ -74,27 +90,34 @@ public class JetMenu extends Screen {
                 }
             }
             case "Scoreboard" -> {
-                pages("Style", "Layout");
+                pages("Style", "Connect", "Layout");
+                cw = cw - 170;
                 if (page == 0) {
-                    toggle("Old Donut SMP board", "Classic look with your stats", c.donutOld, () -> c.donutOld ^= true);
-                    toggle("Player head", "Your head next to the name", c.sbHead, () -> c.sbHead ^= true);
-                    toggle("See-through", "No background", c.sbClear, () -> c.sbClear ^= true);
-                    if (!c.donutOld) toggle("Hide scoreboard", "Turn the sidebar off", c.scoreboardHidden, () -> c.scoreboardHidden ^= true);
-                    if (c.donutOld) {
-                        action("Get key automatically", "Runs /api and saves your key", "Get key", Donut::requestKey);
-                        action(c.donutKey.isEmpty() ? "Paste key" : "Key saved", "Never show it on stream", "Paste", () -> {
-                            String clip = minecraft.keyboardHandler.getClipboard().trim();
-                            if (!clip.isEmpty() && !clip.contains(" ")) c.donutKey = clip;
-                            Donut.fetch();
-                        });
-                        action("No key? Use /bal", "Reads your money from chat", "Check", Donut::checkBalance);
-                    }
+                    toggle("Donut SMP scoreboard", "Money, shards, kills and more", c.donutOld, () -> c.donutOld ^= true);
+                    slider("Size", "Bigger or smaller", 60, 160, c.sbScale, v -> c.sbScale = v);
+                    toggle("Rounded corners", "Smooth box", c.sbRound, () -> c.sbRound ^= true);
+                    toggle("Player head", "Your head by your name", c.sbHead, () -> c.sbHead ^= true);
+                    cycle("Background", "Default, theme or clear", c.sbClear ? "Clear" : c.sbThemed ? "Theme" : "Default", () -> {
+                        if (c.sbClear) { c.sbClear = false; c.sbThemed = false; }
+                        else if (c.sbThemed) c.sbClear = true;
+                        else c.sbThemed = true;
+                    });
+                    toggle("Hide scoreboard", "Turn the sidebar off", c.scoreboardHidden, () -> c.scoreboardHidden ^= true);
+                } else if (page == 1) {
+                    action("Get key", "Runs /api on Donut SMP", "Get", Donut::requestKey);
+                    action(c.donutKey.isEmpty() ? "Paste key" : "Key saved", "Never show it on stream", "Paste", () -> {
+                        String clip = minecraft.keyboardHandler.getClipboard().trim();
+                        if (!clip.isEmpty() && !clip.contains(" ")) c.donutKey = clip;
+                        Donut.fetch();
+                    });
+                    action("Refresh now", "Ask Donut for your stats", "Refresh", Donut::fetch);
+                    action("No key? Use /bal", "Money only", "Check", Donut::checkBalance);
+                    action("Scoreboard text", "Copy it if something is missing", "Copy", () -> minecraft.keyboardHandler.setClipboard(Donut.lastRaw));
                 } else {
-                    field("Background hex", "Six characters", c.sbColor, 7, v -> c.sbColor = v);
-                    cycle("Opacity", "Background strength", c.sbOpacity + "%", () -> c.sbOpacity = (c.sbOpacity + 20) % 120);
-                    cycle("Move left", "Distance from the edge", String.valueOf(-c.sbX), () -> c.sbX = c.sbX <= -240 ? 0 : c.sbX - 30);
-                    cycle("Move up or down", "From the middle", String.valueOf(c.sbY), () -> c.sbY = c.sbY >= 80 ? -80 : c.sbY + 20);
-                    cycle("Size", "Scale of the board", c.sbScale + "%", () -> c.sbScale = c.sbScale >= 150 ? 60 : c.sbScale + 15);
+                    slider("Opacity", "Background strength", 0, 100, c.sbOpacity, v -> c.sbOpacity = v);
+                    slider("Left and right", "Distance from the edge", -300, 0, c.sbX, v -> c.sbX = v);
+                    slider("Up and down", "From the middle", -100, 100, c.sbY, v -> c.sbY = v);
+                    field("Background hex", "For Default", c.sbColor, 7, v -> c.sbColor = v);
                 }
             }
             case "Stream" -> {
@@ -180,24 +203,54 @@ public class JetMenu extends Screen {
                 toggle("AirPods", "Chill music", c.airpods, () -> { c.airpods ^= true; Sfx.music(c.airpods); });
                 action("Phone", "Camera and games", "Open", () -> minecraft.gui.setScreen(new PhoneScreen()));
             }
-            default -> {
-                pages("General", "Themes", "Alerts");
+            case "Plushies" -> {
+                int each = cw / 4;
+                for (int i = 0; i < c.plushies.length; i++) {
+                    int n = i, x = cx + i % 4 * each, y = top + 150 + i / 4 * 104;
+                    EditBox box = new EditBox(font, x + 6, y, each - 14, 16, Component.literal("Username"));
+                    box.setMaxLength(16);
+                    box.setValue(c.plushies[i]);
+                    box.setResponder(v -> { if (v.matches("[A-Za-z0-9_]{3,16}")) c.plushies[n] = v; });
+                    addRenderableWidget(box);
+                    addRenderableWidget(new JetButton(x + 6, y + 18, each - 14, 14, c.plushOn == i ? "On screen" : "Show",
+                            c.plushOn == i, false, () -> {
+                        c.plushOn = c.plushOn == n ? -1 : n;
+                        c.save();
+                        rebuildWidgets();
+                    }));
+                }
+            }
+            case "Themes" -> {
+                pages("Colors", "Effects");
                 if (page == 0) {
-                    toggle("Keyboard sounds", "Aula F75 style", c.keySounds, () -> c.keySounds ^= true);
+                    int each = cw / 4;
+                    for (int i = 0; i < Theme.COUNT; i++) {
+                        int n = i;
+                        addRenderableWidget(new Widgets.ThemeTile(cx + i % 4 * each, top + 72 + i / 4 * 62, each - 6, 56, i, () -> {
+                            c.themeIndex = n;
+                            c.christmas = Theme.get(n).name().equals("Christmas");
+                            c.save();
+                            rebuildWidgets();
+                        }));
+                    }
+                    if (c.themeIndex >= 8) {
+                        row = top + 262;
+                        field("Custom color", "Hex, e.g. 4C9CFF", c.custom[c.themeIndex - 8], 7, v -> c.custom[c.themeIndex - 8] = v);
+                    }
+                } else {
+                    toggle("See-through menu", "Show the game behind", c.seeThrough, () -> c.seeThrough ^= true);
+                    toggle("Ambient background", "Slow glowing colors", c.ambient, () -> c.ambient ^= true);
+                    toggle("Falling snow", "Inside the menu", c.menuSnow, () -> c.menuSnow ^= true);
+                    toggle("String lights", "Along the top and bottom", c.lights, () -> c.lights ^= true);
+                }
+            }
+            default -> {
+                pages("General", "Alerts");
+                if (page == 0) {
+                    toggle("Keyboard sounds", "Aula F75", c.keySounds, () -> c.keySounds ^= true);
                     toggle("Click sounds", "Menu clicks", c.sounds, () -> c.sounds ^= true);
                     toggle("Welcome screen", "Says hi when you open Jet", c.welcome, () -> c.welcome ^= true);
                     toggle("Black inventory", "Dark inventory screen", c.blackInventory, () -> c.blackInventory ^= true);
-                } else if (page == 1) {
-                    for (int i = 0; i < Theme.ALL.length; i++) {
-                        int n = i;
-                        addRenderableWidget(new JetButton(left + 110 + i % 2 * 154, top + 38 + i / 2 * 29, 150, 26,
-                                Theme.ALL[i].name(), c.themeIndex == i, false, () -> {
-                            c.themeIndex = n;
-                            c.christmas = Theme.ALL[n].name().equals("Christmas");
-                            c.save();
-                            rebuildWidgets();
-                        }).withDot(0xFF000000 | Theme.ALL[i].accent()));
-                    }
                 } else {
                     toggle("Low health and armor warning", "Red flash and message", c.alerts, () -> c.alerts ^= true);
                     toggle("Totem counter", "How many you carry", c.totems, () -> c.totems ^= true);
@@ -217,7 +270,7 @@ public class JetMenu extends Screen {
     private void pages(String... names) {
         for (int i = 0; i < names.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 414 - (names.length - i) * 56, top + 10, 52, 16, names[i], i == page, false, () -> {
+            addRenderableWidget(new JetButton(left + pw - 8 - (names.length - i) * 62, top + 46, 58, 18, names[i], i == page, false, () -> {
                 page = n;
                 opened = System.currentTimeMillis() - 90;
                 rebuildWidgets();
@@ -226,26 +279,34 @@ public class JetMenu extends Screen {
     }
 
     private void card(String title, String desc, Boolean on, String value, Runnable r) {
-        addRenderableWidget(new Card(left + 110, row, 304, title, desc, on, value, () -> {
+        addRenderableWidget(new Card(cx, row, cw, title, desc, on, value, () -> {
             r.run();
             JetClient.CFG.save();
             rebuildWidgets();
         }));
-        row += 29;
+        row += 36;
     }
 
     private void toggle(String title, String desc, boolean on, Runnable r) { card(title, desc, on, "", r); }
     private void cycle(String title, String desc, String value, Runnable r) { card(title, desc, null, value, r); }
     private void action(String title, String desc, String button, Runnable r) { card(title, desc, null, button, r); }
 
+    private void slider(String title, String desc, int min, int max, int value, java.util.function.IntConsumer set) {
+        addRenderableWidget(new Widgets.Slider(cx, row, cw, title, desc, min, max, value, set, s -> {
+            held = s;
+            s.drag(mouse);
+        }));
+        row += 36;
+    }
+
     private EditBox field(String title, String desc, String value, int max, Consumer<String> change) {
-        labels.add(new String[]{title, desc, String.valueOf(row)});
-        EditBox f = new EditBox(font, left + 270, row + 4, 138, 18, Component.literal(title));
+        labels.add(new String[]{title, desc, String.valueOf(row), String.valueOf(cw)});
+        EditBox f = new EditBox(font, cx + cw - 128, row + 7, 120, 18, Component.literal(title));
         f.setMaxLength(max);
         f.setValue(value);
         f.setResponder(change);
         addRenderableWidget(f);
-        row += 29;
+        row += 36;
         return f;
     }
 
@@ -254,49 +315,117 @@ public class JetMenu extends Screen {
         return (1 - p) * (1 - p) * (1 - p) * 36;
     }
 
+    private void text(GuiGraphicsExtractor g, String s, int x, int y, int color) {
+        g.text(font, JetClient.t(s), x, y, color, false);
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        g.fill(0, 0, width, height, 0x70000000);
+        Config c = JetClient.CFG;
+        Theme t = Theme.current();
+        g.fill(0, 0, width, height, c.seeThrough ? 0x30000000 : 0x90000000);
         g.pose().pushMatrix();
-        g.pose().translate(0, slide() / 2);
-        JetClient.glass(g, left, top, 104, 236, 0xF4000000 | Theme.current().side(), 0x30FFFFFF);
-        JetClient.glass(g, left + 106, top, 314, 236, 0xF4000000 | Theme.current().window(), 0x30FFFFFF);
-        Fx.logo(g, left + 8, top + 6, 1);
-        g.text(font, JetClient.t("JET"), left + 34, top + 8, 0xFFFFFFFF, false);
-        g.text(font, JetClient.t("MODULES"), left + 8, top + 27, 0xFF6C7079, false);
-        JetClient.glass(g, left + 5, top + 205, 94, 26, 0x20FFFFFF, 0x20FFFFFF);
-        Head.draw(g, left + 10, top + 210, 2);
-        g.text(font, JetClient.t(font.plainSubstrByWidth(minecraft.getUser().getName(), 62)), left + 31, top + 214, 0xFFFFFFFF, false);
-        if (JetClient.CFG.christmas) {
-            Gadgets.santaHat(g, left + 4, top - 3, 1);
-            Gadgets.lights(g, left + 110, top + 1, 306);
+        g.pose().scale(k, k);
+        JetClient.uiScale = k;
+        int alpha = (c.seeThrough ? 0xB0 : 0xFA) << 24;
+        JetClient.round(g, left, top, pw, ph, 14, alpha | t.window(), 0x28FFFFFF);
+        if (c.ambient) { // soft moving glow
+            double time = System.currentTimeMillis() / 3000.0;
+            for (int i = 0; i < 3; i++) {
+                int gx = left + pw / 2 + (int) (Math.cos(time + i * 2.1) * pw * .3), gy = top + ph / 2 + (int) (Math.sin(time * .8 + i * 2.1) * ph * .25);
+                for (int r = 70; r > 10; r -= 12) JetClient.round(g, gx - r, gy - r, r * 2, r * 2, r, 0x05000000 | (i == 1 ? t.deep() : t.accent()), 0);
+            }
         }
+        JetClient.round(g, left + 4, top + 4, 126, ph - 8, 11, 0xC0000000 | t.side(), 0x20FFFFFF);
+        JetClient.round(g, cx - 2, top + 8, cw + 4, 28, 9, 0x70000000 | t.side(), 0x30000000 | t.accent());
+        text(g, "Hello, " + minecraft.getUser().getName(), cx + 10, top + 18, 0xFFFFFFFF);
+        Fx.logo(g, left + 14, top + 12, 1);
+        text(g, "JET", left + 42, top + 17, 0xFFFFFFFF);
+        text(g, "MODULES", left + 14, top + 40, 0xFF7C8294);
+        JetClient.round(g, left + 10, top + ph - 40, 114, 32, 8, 0x1CFFFFFF, 0x20FFFFFF);
+        Head.draw(g, left + 16, top + ph - 33, 2);
+        text(g, font.plainSubstrByWidth(minecraft.getUser().getName(), 70), left + 38, top + ph - 34, 0xFFFFFFFF);
+        text(g, "Member", left + 38, top + ph - 22, 0xFF7C8294);
+        JetClient.round(g, left + 111, top + ph - 27, 6, 6, 3, 0xFF3BE38A, 0);
+        if (c.christmas) Gadgets.santaHat(g, left + 9, top + 5, 1);
+        JetClient.uiScale = 1;
         g.pose().popMatrix();
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        Config c = JetClient.CFG;
+        int mx = (int) (mouseX / k), my = (int) (mouseY / k);
+        mouse = mx;
+        if (held != null) held.drag(mx);
+        g.pose().pushMatrix();
+        g.pose().scale(k, k);
+        JetClient.uiScale = k;
         g.pose().pushMatrix();
         g.pose().translate(slide(), 0);
         for (String[] l : labels) {
             int y = Integer.parseInt(l[2]);
-            JetClient.glass(g, left + 110, y, 304, 26, 0x14FFFFFF, 0x18FFFFFF);
-            g.text(font, JetClient.t(l[0]), left + 118, y + 4, 0xFFFFFFFF, false);
-            g.text(font, JetClient.t(l[1]), left + 118, y + 15, 0xFF8A8F98, false);
+            JetClient.round(g, cx, y, Integer.parseInt(l[3]), 32, 7, 0x18FFFFFF, 0x1CFFFFFF);
+            text(g, l[0], cx + 9, y + 6, 0xFFFFFFFF);
+            text(g, l[1], cx + 9, y + 19, 0xFF8A90A0);
         }
-        super.extractRenderState(g, mouseX, mouseY, delta);
-        g.text(font, JetClient.t(TABS[tab]), left + 114, top + 8, 0xFFFFFFFF, false);
-        g.text(font, JetClient.t(ABOUT[tab]), left + 114, top + 20, 0xFF8A8F98, false);
+        super.extractRenderState(g, mx, my, delta);
+        text(g, TABS[tab], cx + 2, top + 44, 0xFFFFFFFF);
+        text(g, ABOUT[tab], cx + 2, top + 57, 0xFF8A90A0);
+        if (TABS[tab].equals("Scoreboard")) {
+            int px = left + pw - 172;
+            JetClient.round(g, px, top + 72, 164, ph - 100, 9, 0x50000000, 0x28FFFFFF);
+            text(g, "Preview", px + 8, top + 79, 0xFFD8DCE4);
+            Donut.preview(g, px + 82, top + 72 + (ph - 100) / 2 + 6);
+        }
+        if (TABS[tab].equals("Plushies")) {
+            int each = cw / 4;
+            for (int i = 0; i < c.plushies.length; i++) {
+                int x = cx + i % 4 * each, y = top + 72 + i / 4 * 104;
+                JetClient.round(g, x, y, each - 6, 114 - 14, 9, c.plushOn == i ? 0x30FFFFFF : 0x14FFFFFF, 0x20FFFFFF);
+                float bob = (float) Math.sin(System.currentTimeMillis() / 380.0 + i) * 2;
+                Plushie.draw(g, c.plushies[i], x + (each - 6) / 2f - 21, y + 8 + bob, 1.8f);
+                String state = Plushie.state(c.plushies[i]);
+                if (!state.isEmpty()) text(g, state, x + 8, y + 64, 0xFFB0B6C4);
+            }
+        }
         String status = switch (TABS[tab]) {
             case "Looks" -> page == 0 ? Textures.status : Totem.status;
+            case "Plushies" -> "Type any username. Plushies show only on your screen.";
             case "Crosshair" -> Extras.status;
-            case "Scoreboard" -> JetClient.CFG.donutOld ? Donut.status : "";
+            case "Scoreboard" -> Donut.status;
             case "Stream" -> page == 1 ? TwitchChat.status : Stream.status;
             default -> "";
         };
-        g.text(font, JetClient.t(status), left + 114, top + 222, JetClient.accent(), false);
-        if (TABS[tab].equals("Crosshair") && !JetClient.CFG.cross.equals("Vanilla")) Extras.crosshair(g, left + 262, top + 204);
+        text(g, status, cx + 2, top + ph - 18, JetClient.accent());
+        if (TABS[tab].equals("Crosshair") && !c.cross.equals("Vanilla")) Extras.crosshair(g, cx + cw - 30, top + ph - 30);
         g.pose().popMatrix();
+        if (c.lights) {
+            Gadgets.lights(g, left + 6, top - 2, pw - 12);
+            Gadgets.lights(g, left + 6, top + ph - 5, pw - 12);
+        }
+        if (c.menuSnow) {
+            double time = System.currentTimeMillis() % 600000 / 1000.0;
+            for (int i = 0; i < 45; i++) {
+                int sx = left + Math.floorMod((int) (i * 149 + Math.sin(time + i) * 8), pw), sy = top + (int) ((time * (10 + i % 9) + i * 83) % ph);
+                JetClient.round(g, sx, sy, 2 + i % 2, 2 + i % 2, 2, 0x90FFFFFF, 0);
+            }
+        }
+        JetClient.uiScale = 1;
+        g.pose().popMatrix();
+    }
+
+    private MouseButtonEvent scaled(MouseButtonEvent e) {
+        return new MouseButtonEvent(e.x() / k, e.y() / k, e.buttonInfo());
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (held != null) {
+            held = null;
+            JetClient.CFG.save();
+        }
+        return super.mouseReleased(scaled(event));
     }
 
     private void bind(InputConstants.Key key) {
@@ -316,7 +445,10 @@ public class JetMenu extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (!binding) return super.mouseClicked(event, doubleClick);
+        if (!binding) {
+            mouse = (int) (event.x() / k);
+            return super.mouseClicked(scaled(event), doubleClick);
+        }
         bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
         return true;
     }

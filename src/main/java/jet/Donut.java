@@ -31,7 +31,16 @@ public class Donut {
     private static final java.util.regex.Pattern CASH = java.util.regex.Pattern.compile("\\$\\s?([0-9][0-9.,]*[KMBT]?)", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     public static void init() {
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> onChat(message.getString()));
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            // servers often hide the key behind "click to copy"
+            if (System.currentTimeMillis() < wantKey)
+                for (var piece : message.toFlatList())
+                    if (piece.getStyle().getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.CopyToClipboard copy) {
+                        onChat(copy.value());
+                        return;
+                    }
+            onChat(message.getString());
+        });
     }
 
     private static void onChat(String raw) {
@@ -124,7 +133,19 @@ public class Donut {
         return out.toString().trim();
     }
 
+    private static int previewX = -1, previewY;
+    private static List<String> lastLines = List.of();
+
+    /** Draws the board inside the menu. */
+    public static void preview(GuiGraphicsExtractor g, int x, int y) {
+        previewX = x;
+        previewY = y;
+        draw(g, lastLines);
+        previewX = -1;
+    }
+
     public static void draw(GuiGraphicsExtractor g, List<String> raw) {
+        if (previewX < 0) lastLines = raw;
         lastRaw = String.join("\n", raw);
         String[] values = new String[KEYS.length];
         String region = "";
@@ -161,10 +182,12 @@ public class Donut {
         int height = head + 28 + shown * 10 + (region.isEmpty() ? 0 : 12);
 
         g.pose().pushMatrix();
-        g.pose().translate(g.guiWidth() - 3 + c.sbX, g.guiHeight() / 2f + c.sbY);
+        if (previewX >= 0) g.pose().translate(previewX + (width + 6) / 2f, previewY);
+        else g.pose().translate(g.guiWidth() - 3 + c.sbX, g.guiHeight() / 2f + c.sbY);
         g.pose().scale(c.sbScale / 100f, c.sbScale / 100f);
         int x = -width - 6, y = -height / 2;
-        if (!c.sbClear) JetClient.round(g, x, y, -x, height, 6, JetClient.argb(JetClient.hex(c.sbColor, 0), c.sbOpacity), 0);
+        if (!c.sbClear) JetClient.round(g, x, y, -x, height, c.sbRound ? 7 : 0,
+                JetClient.argb(c.sbThemed ? Theme.current().base() : JetClient.hex(c.sbColor, 0), c.sbOpacity), 0);
         g.centeredText(font, JetClient.t("Donut SMP"), x + (width + 6) / 2, y + 3, 0xFF12A8FF);
         int ly = y + 15;
         if (c.sbHead) {

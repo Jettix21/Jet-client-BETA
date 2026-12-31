@@ -107,13 +107,16 @@ public class JetClient implements ClientModInitializer {
         return h.matches("[0-9a-fA-F]{6}") ? Integer.parseInt(h, 16) : fallback;
     }
 
+    /** Extra zoom in effect while the menu is drawing. */
+    public static float uiScale = 1;
+
     public static void glass(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
         round(g, x, y, w, h, Math.min(7, h / 2), fill, edge);
     }
 
     /** Anti-aliased rounded rectangle drawn at real screen resolution, so corners aren't blocky. */
     public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int fill, int edge) {
-        float s = Math.max(1, (float) Minecraft.getInstance().getWindow().getGuiScale());
+        float s = Math.max(1, (float) Minecraft.getInstance().getWindow().getGuiScale() * uiScale);
         int W = Math.round(w * s), H = Math.round(h * s), R = Math.max(0, Math.min((int) (radius * s), Math.min(W, H) / 2));
         int line = Math.max(1, Math.round(s / 2));
         boolean border = edge >>> 24 > 0;
