@@ -13,8 +13,6 @@ public class Stream {
     public static final Set<String> ENTRIES = Collections.synchronizedSet(new LinkedHashSet<>());
     private static final Deque<String> CHAT = new ArrayDeque<>();
     private static List<String> spin = new ArrayList<>();
-    private static volatile java.net.Socket socket;
-    public static volatile String chatStatus = "Not connected";
     public static long endsAt, startedAt = System.currentTimeMillis(), wonAt;
     public static String winner = "";
     public static volatile String subs = "--", status = "";
@@ -26,6 +24,9 @@ public class Stream {
 
     /** Anyone whose chat message contains the keyword joins the giveaway. */
     private static void read(String line) {
+        String me = Minecraft.getInstance().getUser().getName();
+        int at = line.indexOf(me);
+        if (JetClient.CFG.namePing && at >= 0 && line.indexOf(':') >= 0 && at > line.indexOf(':')) Sfx.pop(0);
         if (endsAt == 0) return;
         String word = JetClient.CFG.keyword.trim().toLowerCase(Locale.ROOT);
         Matcher m = Pattern.compile("([A-Za-z0-9_]{3,16})\\s*(?::|»|>)\\s*(.*)$").matcher(line.replaceAll("§.", ""));
@@ -63,37 +64,15 @@ public class Stream {
         synchronized (CHAT) { return new ArrayList<>(CHAT); }
     }
 
-    /** Reads Twitch chat as an anonymous viewer, so no password or key is needed. */
     public static void connect() {
-        String channel = JetClient.CFG.twitch.trim().toLowerCase(Locale.ROOT);
-        channel = channel.substring(channel.lastIndexOf('/') + 1).replace("@", "").replace("#", "");
-        try { if (socket != null) socket.close(); } catch (java.io.IOException ignored) {}
-        if (!channel.matches("[a-z0-9_]{3,25}")) { chatStatus = "Type your channel name"; return; }
-        String join = channel;
-        chatStatus = "Connecting...";
-        Thread.startVirtualThread(() -> {
-            try (var s = new java.net.Socket("irc.chat.twitch.tv", 6667)) {
-                socket = s;
-                var out = new java.io.PrintStream(s.getOutputStream(), true, "UTF-8");
-                out.print("NICK justinfan" + new Random().nextInt(90000) + "\r\nJOIN #" + join + "\r\n");
-                var in = new java.io.BufferedReader(new java.io.InputStreamReader(s.getInputStream(), "UTF-8"));
-                chatStatus = "Connected to " + join;
-                Pattern msg = Pattern.compile("^:([a-z0-9_]+)!\\S+ PRIVMSG #\\S+ :(.*)$");
-                for (String line; (line = in.readLine()) != null; ) {
-                    if (line.startsWith("PING")) { out.print("PONG :tmi.twitch.tv\r\n"); out.flush(); continue; }
-                    Matcher m = msg.matcher(line);
-                    if (!m.find()) continue;
-                    synchronized (CHAT) {
-                        CHAT.addLast(m.group(1) + ": " + m.group(2));
-                        while (CHAT.size() > 5) CHAT.removeFirst();
-                    }
-                    String word = JetClient.CFG.keyword.trim().toLowerCase(Locale.ROOT);
-                    if (endsAt != 0 && !word.isEmpty() && m.group(2).toLowerCase(Locale.ROOT).contains(word)) ENTRIES.add(m.group(1));
-                }
-                chatStatus = "Disconnected";
-            } catch (java.io.IOException e) {
-                chatStatus = "Disconnected";
+        if (JetClient.CFG.twitch.isBlank()) return;
+        TwitchChat.connect(TwitchChat.URL, JetClient.CFG.twitch, (user, text) -> {
+            synchronized (CHAT) {
+                CHAT.addLast(user + ": " + text);
+                while (CHAT.size() > 5) CHAT.removeFirst();
             }
+            String word = JetClient.CFG.keyword.trim().toLowerCase(Locale.ROOT);
+            if (endsAt != 0 && !word.isEmpty() && text.toLowerCase(Locale.ROOT).contains(word)) ENTRIES.add(user);
         });
     }
 

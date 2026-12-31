@@ -79,14 +79,15 @@ public class JetMenu extends Screen {
                     toggle("Old Donut SMP board", "Classic look with your stats", c.donutOld, () -> c.donutOld ^= true);
                     toggle("Player head", "Your head next to the name", c.sbHead, () -> c.sbHead ^= true);
                     toggle("See-through", "No background", c.sbClear, () -> c.sbClear ^= true);
-                    toggle("Hide scoreboard", "Turn the sidebar off", c.scoreboardHidden, () -> c.scoreboardHidden ^= true);
+                    if (!c.donutOld) toggle("Hide scoreboard", "Turn the sidebar off", c.scoreboardHidden, () -> c.scoreboardHidden ^= true);
                     if (c.donutOld) {
-                        action("Donut API key", c.donutKey.isEmpty() ? "Type /api, copy it, press Paste" : "Saved. Never show it on stream", "Paste", () -> {
+                        action("Get key automatically", "Runs /api and saves your key", "Get key", Donut::requestKey);
+                        action(c.donutKey.isEmpty() ? "Paste key" : "Key saved", "Never show it on stream", "Paste", () -> {
                             String clip = minecraft.keyboardHandler.getClipboard().trim();
                             if (!clip.isEmpty() && !clip.contains(" ")) c.donutKey = clip;
                             Donut.fetch();
                         });
-                        action("Scoreboard text", "Copy it if something is missing", "Copy", () -> minecraft.keyboardHandler.setClipboard(Donut.lastRaw));
+                        action("No key? Use /bal", "Reads your money from chat", "Check", Donut::checkBalance);
                     }
                 } else {
                     field("Background hex", "Six characters", c.sbColor, 7, v -> c.sbColor = v);
@@ -116,7 +117,7 @@ public class JetMenu extends Screen {
                     });
                 } else if (page == 1) {
                     field("Twitch channel", "No login needed", c.twitch, 30, v -> c.twitch = v);
-                    action("Connect chat", Stream.chatStatus, "Connect", Stream::connect);
+                    action("Connect chat", "Status shows at the bottom", "Connect", () -> { c.chatOverlay = true; Stream.connect(); });
                     toggle("Chat on screen", "Last messages in game", c.chatOverlay, () -> c.chatOverlay ^= true);
                 } else {
                     field("YouTube handle", "Shows your sub count", c.handle, 60, v -> c.handle = v);
@@ -180,12 +181,28 @@ public class JetMenu extends Screen {
                 action("Phone", "Camera and games", "Open", () -> minecraft.gui.setScreen(new PhoneScreen()));
             }
             default -> {
-                toggle("Keyboard sounds", "Plays as you type and move", c.keySounds, () -> c.keySounds ^= true);
-                cycle("Switch sound", "f75.wav in sounds replaces it", Sfx.KEY_STYLES[c.keyStyle], () -> { c.keyStyle = (c.keyStyle + 1) % Sfx.KEY_STYLES.length; Sfx.key(0); });
-                toggle("Click sounds", "Menu clicks", c.sounds, () -> c.sounds ^= true);
-                toggle("Christmas", "Lights, hat and snow", c.christmas, () -> c.christmas ^= true);
-                field("Theme hex", "Used when Christmas is off", c.theme, 7, v -> c.theme = v);
-                toggle("Black inventory", "Dark inventory screen", c.blackInventory, () -> c.blackInventory ^= true);
+                pages("General", "Themes", "Alerts");
+                if (page == 0) {
+                    toggle("Keyboard sounds", "Aula F75 style", c.keySounds, () -> c.keySounds ^= true);
+                    toggle("Click sounds", "Menu clicks", c.sounds, () -> c.sounds ^= true);
+                    toggle("Welcome screen", "Says hi when you open Jet", c.welcome, () -> c.welcome ^= true);
+                    toggle("Black inventory", "Dark inventory screen", c.blackInventory, () -> c.blackInventory ^= true);
+                } else if (page == 1) {
+                    for (int i = 0; i < Theme.ALL.length; i++) {
+                        int n = i;
+                        addRenderableWidget(new JetButton(left + 110 + i % 2 * 154, top + 38 + i / 2 * 29, 150, 26,
+                                Theme.ALL[i].name(), c.themeIndex == i, false, () -> {
+                            c.themeIndex = n;
+                            c.christmas = Theme.ALL[n].name().equals("Christmas");
+                            c.save();
+                            rebuildWidgets();
+                        }).withDot(0xFF000000 | Theme.ALL[i].accent()));
+                    }
+                } else {
+                    toggle("Low health and armor warning", "Red flash and message", c.alerts, () -> c.alerts ^= true);
+                    toggle("Totem counter", "How many you carry", c.totems, () -> c.totems ^= true);
+                    toggle("Name ping", "Sound when chat says your name", c.namePing, () -> c.namePing ^= true);
+                }
             }
         }
     }
@@ -242,8 +259,8 @@ public class JetMenu extends Screen {
         g.fill(0, 0, width, height, 0x70000000);
         g.pose().pushMatrix();
         g.pose().translate(0, slide() / 2);
-        JetClient.glass(g, left, top, 104, 236, 0xF216171B, 0x30FFFFFF);
-        JetClient.glass(g, left + 106, top, 314, 236, 0xF21B1C21, 0x30FFFFFF);
+        JetClient.glass(g, left, top, 104, 236, 0xF4000000 | Theme.current().side(), 0x30FFFFFF);
+        JetClient.glass(g, left + 106, top, 314, 236, 0xF4000000 | Theme.current().window(), 0x30FFFFFF);
         Fx.logo(g, left + 8, top + 6, 1);
         g.text(font, JetClient.t("JET"), left + 34, top + 8, 0xFFFFFFFF, false);
         g.text(font, JetClient.t("MODULES"), left + 8, top + 27, 0xFF6C7079, false);
@@ -274,7 +291,7 @@ public class JetMenu extends Screen {
             case "Looks" -> page == 0 ? Textures.status : Totem.status;
             case "Crosshair" -> Extras.status;
             case "Scoreboard" -> JetClient.CFG.donutOld ? Donut.status : "";
-            case "Stream" -> Stream.status;
+            case "Stream" -> page == 1 ? TwitchChat.status : Stream.status;
             default -> "";
         };
         g.text(font, JetClient.t(status), left + 114, top + 222, JetClient.accent(), false);

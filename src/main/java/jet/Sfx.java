@@ -83,64 +83,32 @@ public class Sfx {
         });
     }
 
+    /** Index 0 to 4 are letter keys, 5 is the space bar. */
+    private static final String[] F75 = {"1", "2", "3", "4", "5", "spacebar"};
+    private static final Clip[][] KEYS = new Clip[6][4]; // a few copies each, so fast typing overlaps
+    private static final int[] NEXT = new int[6];
+
+    /** Plays a recorded Aula F75 key. A file called f75.wav in the sounds folder replaces it. */
     public static void key(int variant) {
-        int style = JetClient.CFG.keyStyle;
-        java.nio.file.Path own = Config.DIR.resolve("sounds").resolve((style == 0 ? "f75" : KEY_STYLES[style].toLowerCase()) + ".wav");
-        if (java.nio.file.Files.exists(own)) {
-            PLAYER.execute(() -> {
-                try {
-                    Clip clip = CLIPS.get(own.toString());
-                    if (clip == null) {
-                        clip = AudioSystem.getClip();
-                        clip.open(AudioSystem.getAudioInputStream(own.toFile()));
-                        CLIPS.put(own.toString(), clip);
+        int k = Math.floorMod(variant, F75.length);
+        PLAYER.execute(() -> {
+            try {
+                int slot = NEXT[k] = (NEXT[k] + 1) % KEYS[k].length;
+                Clip clip = KEYS[k][slot];
+                if (clip == null) {
+                    java.nio.file.Path own = Config.DIR.resolve("sounds").resolve("f75.wav");
+                    java.io.InputStream raw = java.nio.file.Files.exists(own) ? java.nio.file.Files.newInputStream(own)
+                            : Sfx.class.getResourceAsStream("/assets/jetclient/f75/" + F75[k] + ".wav");
+                    clip = AudioSystem.getClip();
+                    try (var audio = AudioSystem.getAudioInputStream(new java.io.BufferedInputStream(raw))) {
+                        clip.open(audio);
                     }
-                    clip.stop();
-                    clip.setFramePosition(0);
-                    clip.start();
-                } catch (Exception e) { e.printStackTrace(); }
-            });
-            return;
-        }
-        play("key" + style + "-" + variant, () -> {
-            Random r = new Random(31 + variant);
-            double v = 1 + (variant - 1.5) * 0.045;
-            double[] s = new double[(int) (0.16 * RATE)];
-            switch (style) {
-                case 0 -> { // F75 style: deep, soft and creamy, with a quiet release
-                    knock(s, 0.001, 340 * v, 2.5, 150, 1.5, r);
-                    knock(s, 0.003, 720 * v, 3.5, 210, 0.75, r);
-                    knock(s, 0.002, 1500 * v, 2, 520, 0.22, r);
-                    knock(s, 0.006, 190 * v, 5, 110, 0.6, r);
-                    knock(s, 0.082, 620 * v, 4, 330, 0.2, r);
+                    KEYS[k][slot] = clip;
                 }
-                case 2 -> { // clacky: bright and hard
-                    knock(s, 0, 2600 * v, 4, 420, 1.0, r);
-                    knock(s, 0.002, 4800 * v, 6, 600, 0.7, r);
-                    knock(s, 0.004, 900 * v, 5, 260, 0.5, r);
-                    knock(s, 0.085, 3400 * v, 5, 700, 0.25, r); // release
-                }
-                case 3 -> { // bubbly: a rising droplet
-                    for (int i = 0; i < s.length; i++) {
-                        double t = i / (double) RATE;
-                        s[i] = Math.sin(2 * Math.PI * v * (320 * t + 4200 * t * t)) * Math.min(1, t / 0.004) * Math.exp(-t * 42);
-                    }
-                    knock(s, 0, 1500 * v, 8, 500, 0.3, r);
-                }
-                case 4 -> { // thocky: deep and woody
-                    knock(s, 0, 240 * v, 6, 90, 1.6, r);
-                    knock(s, 0.003, 520 * v, 5, 170, 0.7, r);
-                    knock(s, 0.001, 1800 * v, 2, 700, 0.15, r);
-                    knock(s, 0.09, 380 * v, 5, 300, 0.2, r);
-                }
-                default -> { // creamy: soft, rounded, no sharp edge
-                    knock(s, 0.001, 480 * v, 3, 130, 1.3, r);
-                    knock(s, 0.004, 1100 * v, 4, 220, 0.6, r);
-                    knock(s, 0.007, 750 * v, 7, 150, 0.5, r);
-                    knock(s, 0.088, 900 * v, 4, 350, 0.18, r);
-                }
-            }
-            return wave(s, 0.7);
+                clip.stop();
+                clip.setFramePosition(0);
+                clip.start();
+            } catch (Exception e) { e.printStackTrace(); }
         });
     }
 

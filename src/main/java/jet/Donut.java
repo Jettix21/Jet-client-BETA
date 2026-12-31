@@ -26,6 +26,63 @@ public class Donut {
     public static volatile String status = "Add your API key (type /api on Donut SMP)";
     public static String lastRaw = "";
 
+    private static long wantKey, wantBalance;
+    private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{20,}");
+    private static final java.util.regex.Pattern CASH = java.util.regex.Pattern.compile("\\$\\s?([0-9][0-9.,]*[KMBT]?)", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    public static void init() {
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> onChat(message.getString()));
+    }
+
+    private static void onChat(String raw) {
+        String line = plain(raw), low = line.toLowerCase(Locale.ROOT);
+        long now = System.currentTimeMillis();
+        if (now < wantKey) {
+            var m = KEY.matcher(line);
+            if (m.find()) {
+                JetClient.CFG.donutKey = m.group();
+                JetClient.CFG.save();
+                wantKey = 0;
+                status = "Key saved, loading your stats...";
+                fetch();
+                return;
+            }
+        }
+        // only trust replies about your balance, never chat from other players
+        if (low.startsWith("you have $") || low.startsWith("your balance") || low.startsWith("balance:")
+                || (now < wantBalance && low.startsWith("you have"))) {
+            var m = CASH.matcher(line);
+            if (m.find()) {
+                API.put("money", m.group(1));
+                wantBalance = 0;
+                status = "Money read from /bal";
+            }
+        }
+    }
+
+    private static void command(String name) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) { status = "Join Donut SMP first"; return; }
+        player.connection.sendCommand(name);
+    }
+
+    public static void requestKey() {
+        wantKey = System.currentTimeMillis() + 15000;
+        status = "Asked the server for your key...";
+        command("api");
+    }
+
+    public static void checkBalance() {
+        wantBalance = System.currentTimeMillis() + 8000;
+        command("bal");
+    }
+
+    public static void tick(int ticks) {
+        if (!JetClient.CFG.donutOld || Minecraft.getInstance().level == null) return;
+        if (ticks % 100 == 0) fetch();
+        if (JetClient.CFG.autoBal && ticks % 1200 == 600 && JetClient.CFG.donutKey.isEmpty()) checkBalance();
+    }
+
     public static void fetch() {
         String key = JetClient.CFG.donutKey.trim();
         if (!JetClient.CFG.donutOld || key.isEmpty()) return;
@@ -89,20 +146,25 @@ public class Donut {
         String change = Money.change();
         int width = Math.max(font.width(JetClient.t(region)), font.width(JetClient.t(Money.session())));
         width = Math.max(width, 70);
+        int shown = 0;
         for (int k = 0; k < KEYS.length; k++) {
-            if (values[k] == null || values[k].isEmpty()) values[k] = "--";
+            if (values[k] == null || values[k].isEmpty()) {
+                values[k] = k == 0 ? "press Get key" : null; // no empty lines
+                if (k != 0) continue;
+            }
+            shown++;
             String extra = k == 0 ? " " + change : "";
             width = Math.max(width, 9 + font.width(JetClient.t(LABELS[k] + " " + values[k] + extra)));
         }
         int head = c.sbHead ? 12 : 0;
         if (c.sbHead) width = Math.max(width, 12 + font.width(JetClient.t(Minecraft.getInstance().getUser().getName())));
-        int height = head + 28 + KEYS.length * 10 + (region.isEmpty() ? 0 : 12);
+        int height = head + 28 + shown * 10 + (region.isEmpty() ? 0 : 12);
 
         g.pose().pushMatrix();
         g.pose().translate(g.guiWidth() - 3 + c.sbX, g.guiHeight() / 2f + c.sbY);
         g.pose().scale(c.sbScale / 100f, c.sbScale / 100f);
         int x = -width - 6, y = -height / 2;
-        if (!c.sbClear) g.fill(x, y, 0, y + height, JetClient.argb(JetClient.hex(c.sbColor, 0), c.sbOpacity));
+        if (!c.sbClear) JetClient.round(g, x, y, -x, height, 6, JetClient.argb(JetClient.hex(c.sbColor, 0), c.sbOpacity), 0);
         g.centeredText(font, JetClient.t("Donut SMP"), x + (width + 6) / 2, y + 3, 0xFF12A8FF);
         int ly = y + 15;
         if (c.sbHead) {
@@ -111,6 +173,7 @@ public class Donut {
             ly += head;
         }
         for (int k = 0; k < KEYS.length; k++) {
+            if (values[k] == null) continue;
             for (int j = 0; j < ICONS[k].length; j++)
                 for (int i = 0; i < ICONS[k][j].length(); i++)
                     if (ICONS[k][j].charAt(i) == '#') g.fill(x + 3 + i, ly + j + 1, x + 4 + i, ly + j + 2, TINT[k]);

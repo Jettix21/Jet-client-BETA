@@ -12,6 +12,7 @@ public class JetButton extends AbstractButton {
     private final Runnable action;
     private final boolean selected, sidebar;
     private String[] icon;
+    private int dot;
     private float glow;
     private long last = System.currentTimeMillis();
 
@@ -21,6 +22,11 @@ public class JetButton extends AbstractButton {
         this.selected = selected;
         this.sidebar = sidebar;
         if (selected) glow = 1;
+    }
+
+    public JetButton withDot(int color) {
+        dot = color;
+        return this;
     }
 
     public JetButton withIcon(String[] rows) {
@@ -60,7 +66,10 @@ public class JetButton extends AbstractButton {
                         if (icon[r].charAt(c) == '#') g.fill(ix + c, y + 5 + r, ix + c + 1, y + 6 + r, color);
             g.text(font, label, ix + 12, y + (h - 8) / 2, color, false);
         }
-        else g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, text);
+        else if (dot != 0) {
+            JetClient.round(g, x + 8, y + h / 2 - 6, 12, 12, 6, dot, 0);
+            g.text(font, label, x + 28, y + (h - 8) / 2, text, false);
+        } else g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, text);
     }
 
     @Override

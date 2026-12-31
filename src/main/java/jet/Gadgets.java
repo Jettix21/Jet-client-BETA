@@ -17,8 +17,7 @@ public class Gadgets {
     public static void init() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
                 ScreenKeyboardEvents.beforeKeyPress(screen).register((s, event) -> {
-                    if (JetClient.CFG.keySounds && !(s instanceof PhoneScreen)) Sfx.key(Math.floorMod(event.key(), 4));
-                    // typing and menu keys use the same switch sound
+                    if (JetClient.CFG.keySounds && !(s instanceof PhoneScreen)) Sfx.key(event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE ? 5 : Math.floorMod(event.key(), 5));
                 }));
     }
 
@@ -29,10 +28,11 @@ public class Gadgets {
         }
         PhoneScreen.cameraTick(mc);
         var o = mc.options;
-        KeyMapping[] keys = {o.keyUp, o.keyLeft, o.keyDown, o.keyRight, o.keyJump, o.keyAttack, o.keyUse};
+        KeyMapping[] keys = {o.keyUp, o.keyLeft, o.keyDown, o.keyRight, o.keyJump};
+        int[] sounds = {1, 0, 1, 2, 5}; // same key to sound mapping as the pack
         for (int i = 0; i < keys.length; i++) {
             boolean down = mc.gui.screen() == null && keys[i].isDown();
-            if (down && !DOWN[i] && JetClient.CFG.keySounds) Sfx.key(i % 4);
+            if (down && !DOWN[i] && JetClient.CFG.keySounds) Sfx.key(sounds[i]);
             DOWN[i] = down;
         }
     }

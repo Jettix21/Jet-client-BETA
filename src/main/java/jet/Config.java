@@ -30,6 +30,8 @@ public class Config {
     public String twitch = "";
     public int seconds = 120, version = 0;
     public java.util.Map<String, int[]> positions = new java.util.HashMap<>();
+    public int themeIndex = 0;
+    public boolean welcome = true, totems = true, alerts = true, namePing = false, autoBal = false;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
@@ -63,13 +65,20 @@ public class Config {
                         c.version = 28;
                         c.save();
                     }
+                    if (c.version < 29) {
+                        c.themeIndex = c.christmas ? 10 : 0;
+                        c.keyStyle = 0;
+                        c.version = 29;
+                        c.save();
+                    }
                     return c;
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }
         Config fresh = new Config();
         fresh.keySounds = true;
-        fresh.version = 28;
+        fresh.version = 29;
+        fresh.themeIndex = 10;
         return fresh;
     }
 

@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Every on-screen element. Each one can be dragged in the position editor. */
 public class Hud {
-    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock"};
+    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems"};
     /** Last drawn area of each element: x, y, width, height. */
     public static final Map<String, int[]> BOUNDS = new HashMap<>();
 
@@ -22,6 +22,7 @@ public class Hud {
             case "keys" -> c.keys;
             case "chat" -> c.chatOverlay && !c.twitch.isBlank();
             case "subs" -> c.showSubs;
+            case "totems" -> c.totems;
             default -> c.streamTimer;
         };
     }
@@ -35,6 +36,7 @@ public class Hud {
             case "keys" -> new int[]{64, 86};
             case "chat" -> new int[]{150, 72};
             case "subs" -> new int[]{92, 26};
+            case "totems" -> new int[]{36, 20};
             default -> new int[]{62, 14};
         };
     }
@@ -48,6 +50,7 @@ public class Hud {
             case "keys" -> new int[]{990, 800};
             case "chat" -> new int[]{8, 700};
             case "subs" -> new int[]{990, 20};
+            case "totems" -> new int[]{640, 930};
             default -> new int[]{990, 170};
         };
     }
@@ -78,6 +81,24 @@ public class Hud {
             element(g, mc, id, s[0], s[1]);
             g.pose().popMatrix();
         }
+    }
+
+    /** Red edges and a message when health or armor gets low. */
+    public static void alerts(GuiGraphicsExtractor g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!JetClient.CFG.alerts || mc.player == null) return;
+        String warning = "";
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack item = mc.player.getItemBySlot(slot);
+            if (item.isDamageableItem() && item.getMaxDamage() - item.getDamageValue() < item.getMaxDamage() / 10) warning = "Armor about to break";
+        }
+        if (mc.player.getHealth() <= 8 && mc.player.getHealth() > 0) {
+            warning = "Low health";
+            int alpha = (int) (50 + 40 * Math.sin(System.currentTimeMillis() / 150.0));
+            g.fillGradient(0, 0, g.guiWidth(), 36, alpha << 24 | 0xFF2030, 0x00FF2030);
+            g.fillGradient(0, g.guiHeight() - 36, g.guiWidth(), g.guiHeight(), 0x00FF2030, alpha << 24 | 0xFF2030);
+        }
+        if (!warning.isEmpty()) g.centeredText(mc.font, JetClient.t(warning), g.guiWidth() / 2, g.guiHeight() / 2 + 24, 0xFFFF6A70);
     }
 
     private static void panel(GuiGraphicsExtractor g, int w, int h) {
@@ -156,6 +177,15 @@ public class Hud {
                     g.fill(6, 17, w - 6, 21, 0xFF30343C);
                     g.fill(6, 17, 6 + (int) ((w - 12) * Math.min(1, Stream.subNumber() / c.goal)), 21, 0xFFFF3B46);
                 }
+            }
+            case "totems" -> {
+                int count = 0;
+                var inv = mc.player.getInventory();
+                for (int i = 0; i < inv.getContainerSize(); i++)
+                    if (inv.getItem(i).is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) count += inv.getItem(i).getCount();
+                panel(g, w, h);
+                g.item(new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING), 2, 2);
+                text(g, String.valueOf(count), 22, 6, count == 0 ? 0xFFFF5A5A : 0xFFFFFFFF);
             }
             default -> {
                 panel(g, w, h);
