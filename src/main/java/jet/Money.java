@@ -45,6 +45,9 @@ public class Money {
         last = now;
     }
 
+    /** Milliseconds since money last went up, or a big number. */
+    public static long gainAge() { return up ? System.currentTimeMillis() - changedAt : Long.MAX_VALUE; }
+
     public static void reset() { last = -1; session = 0; change = ""; }
 
     /** The recent change, or an empty string after a few seconds. */

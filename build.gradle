@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.20-SNAPSHOT' }
-version = '3.1.0'
+version = '3.3.0'
 group = 'jet'
 base { archivesName = 'jet-client' }
 dependencies {

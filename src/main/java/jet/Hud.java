@@ -8,7 +8,8 @@ import java.util.*;
 
 /** Every on-screen element. Each one can be dragged in the position editor. */
 public class Hud {
-    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems", "plush"};
+    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems", "plush", "death"};
+    public static int[] lastDeath;
     /** Last drawn area of each element: x, y, width, height. */
     public static final Map<String, int[]> BOUNDS = new HashMap<>();
 
@@ -24,6 +25,7 @@ public class Hud {
             case "subs" -> c.showSubs;
             case "totems" -> c.totems;
             case "plush" -> c.plushOn >= 0;
+            case "death" -> c.deathMarker && lastDeath != null;
             default -> c.streamTimer;
         };
     }
@@ -38,7 +40,8 @@ public class Hud {
             case "chat" -> new int[]{150, 72};
             case "subs" -> new int[]{92, 26};
             case "totems" -> new int[]{36, 20};
-            case "plush" -> new int[]{40, 56};
+            case "plush" -> new int[]{60, 68};
+            case "death" -> new int[]{150, 26};
             default -> new int[]{62, 14};
         };
     }
@@ -54,6 +57,7 @@ public class Hud {
             case "subs" -> new int[]{990, 20};
             case "totems" -> new int[]{640, 930};
             case "plush" -> new int[]{300, 900};
+            case "death" -> new int[]{8, 550};
             default -> new int[]{990, 170};
         };
     }
@@ -83,6 +87,19 @@ public class Hud {
             g.pose().scale(scale, scale);
             element(g, mc, id, s[0], s[1]);
             g.pose().popMatrix();
+        }
+    }
+
+    /** Coins fall whenever your money goes up. */
+    public static void moneyRain(GuiGraphicsExtractor g) {
+        long age = Money.gainAge();
+        if (!JetClient.CFG.moneyRain || age > 2600) return;
+        int w = g.guiWidth(), h = g.guiHeight();
+        for (int i = 0; i < 36; i++) {
+            int x = i * 137 % w, y = (int) (age * (0.07 + (i % 5) * 0.018)) - i * 11 % 60;
+            if (y < 0 || y > h) continue;
+            int wide = 3 + (int) (Math.abs(Math.sin(age / 90.0 + i)) * 5); // spinning coin
+            JetClient.round(g, x - wide / 2, y, wide, 8, 4, 0xFFFFC93A, 0xFFB8860B);
         }
     }
 
@@ -182,8 +199,32 @@ public class Hud {
                 }
             }
             case "plush" -> {
-                if (c.plushOn >= 0)
-                    Plushie.draw(g, c.plushies[c.plushOn], 2, 2 + (float) Math.sin(System.currentTimeMillis() / 380.0) * 2, 1.5f);
+                if (c.plushOn < 0) break;
+                double t = System.currentTimeMillis() / 1000.0;
+                float dx = 0, dy = (float) Math.sin(t * 2.6) * 2;
+                String says = "";
+                if (c.moods && Money.gainAge() < 3000) { // jumps when you earn
+                    dy = (float) -Math.abs(Math.sin(t * 9)) * 9;
+                    says = "cha-ching!";
+                } else if (c.moods && mc.player.getHealth() <= 8) { // trembles when you're hurt
+                    dx = (float) Math.sin(t * 45) * 1.5f;
+                    says = "careful!";
+                } else if (c.moods && c.airpods) { // dances to your music
+                    dx = (float) Math.sin(t * 3.7) * 5;
+                    dy = (float) -Math.abs(Math.sin(t * 7.4)) * 3;
+                }
+                Plushie.draw(g, c.plushies[c.plushOn], 12 + dx, 16 + dy, 1.5f);
+                if (!says.isEmpty()) {
+                    JetClient.round(g, 2, 0, 56, 13, 6, 0xF0FFFFFF, 0);
+                    g.centeredText(mc.font, JetClient.t(says), 30, 3, 0xFF15161C);
+                }
+            }
+            case "death" -> {
+                int[] d = lastDeath == null ? new int[]{0, 64, 0} : lastDeath;
+                panel(g, w, h);
+                double away = Math.sqrt(Math.pow(mc.player.getX() - d[0], 2) + Math.pow(mc.player.getZ() - d[2], 2));
+                text(g, "Last death  " + d[0] + "  " + d[1] + "  " + d[2], 6, 4, 0xFFFF8A90);
+                text(g, (int) away + " blocks away", 6, 15, 0xFFB8BEC8);
             }
             case "totems" -> {
                 int count = 0;

@@ -44,6 +44,43 @@ public class Widgets {
         protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
 
+    /** A 15 by 15 grid you click to draw your own crosshair. */
+    public static class Painter extends AbstractButton {
+        public static final int CELL = 11;
+        private final boolean[] cells;
+        private final Runnable changed;
+        private final java.util.function.Supplier<int[]> mouse;
+
+        public Painter(int x, int y, boolean[] cells, java.util.function.Supplier<int[]> mouse, Runnable changed) {
+            super(x, y, 15 * CELL, 15 * CELL, Component.literal("Draw crosshair"));
+            this.cells = cells;
+            this.mouse = mouse;
+            this.changed = changed;
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            int[] m = mouse.get();
+            int i = (m[0] - getX()) / CELL, j = (m[1] - getY()) / CELL;
+            if (i < 0 || i > 14 || j < 0 || j > 14) return;
+            cells[j * 15 + i] = !cells[j * 15 + i];
+            Extras.sound(1f);
+            changed.run();
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+            for (int j = 0; j < 15; j++)
+                for (int i = 0; i < 15; i++) {
+                    int color = cells[j * 15 + i] ? JetClient.color(JetClient.CFG.crossColor) : i == 7 || j == 7 ? 0x38FFFFFF : 0x18FFFFFF;
+                    JetClient.round(g, getX() + i * CELL, getY() + j * CELL, CELL - 1, CELL - 1, 2, color, 0);
+                }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
     /** A card with a draggable slider. The menu feeds it the mouse while it is held. */
     public static class Slider extends AbstractButton {
         private final String title, description;

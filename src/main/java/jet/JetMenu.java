@@ -13,15 +13,16 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class JetMenu extends Screen {
-    private static final String[] TABS = {"HUD", "Scoreboard", "Stream", "Looks", "Plushies", "Themes", "Crosshair", "World", "PvP", "Utilities", "Settings"};
+    private static final String[] TABS = {"HUD", "Scoreboard", "Stream", "Looks", "Plushies", "Themes", "Crosshair", "World", "PvP", "Utilities", "Extras", "Settings"};
     private static final String[] ABOUT = {"What you see while playing", "Your sidebar, your way", "Tools for going live",
-            "Skins, capes and totem", "Soft toys from any skin", "Colors and effects", "Aim in style", "Sky and weather", "Check server rules first", "Gadgets and 360 look", "Theme and sounds"};
+            "Skins, capes and totem", "Soft toys from any skin", "Colors and effects", "Aim in style", "Sky and weather", "Check server rules first", "Gadgets and 360 look", "Fun things to make yours", "Theme and sounds"};
     private static final String[][] ICONS = {
             ic("#######", "#.....#", "#.....#", "#######", "..###.."), ic("#.#####", ".......", "#.#####", ".......", "#.#####"),
             ic("#.....#", "#.###.#", "#.###.#", "#.###.#", "#.....#"), ic("#######", "#######", ".#####.", ".#####.", ".##.##."),
             ic(".#...#.", "#######", "#.###.#", "#######", ".#...#."), ic(".####..", "#.#..#.", "###.###", "#....#.", ".####.."),
             ic("...#...", "...#...", "##...##", "...#...", "...#..."), ic("..##...", ".####..", "######.", "#######", "......."),
             ic("#....##", ".#..##.", "..###..", "..###..", ".#...#."), ic("#######", "#.#.#.#", "#######", "#.#.#.#", "#######"),
+            ic("...#...", "..###..", "#######", ".#####.", ".##.##."),
             ic("..###..", ".#.#.#.", "###.###", ".#.#.#.", "..###..")};
 
     private static String[] ic(String... rows) { return rows; }
@@ -41,7 +42,8 @@ public class JetMenu extends Screen {
     private float k = 1;
     private int vw, vh, pw, ph, cx, cw;
     private Widgets.Slider held;
-    private int mouse;
+    private int mouse, mouseDown;
+    private final boolean[] cells = new boolean[225];
 
     @Override
     protected void init() {
@@ -57,9 +59,11 @@ public class JetMenu extends Screen {
         row = top + 72;
         held = null;
         labels.clear();
+        String saved = JetClient.CFG.design;
+        for (int i = 0; i < 225; i++) cells[i] = saved.length() == 225 && saved.charAt(i) == '1';
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 8, top + 50 + i * 22, 118, 19, TABS[i], i == tab, true, () -> {
+            addRenderableWidget(new JetButton(left + 8, top + 50 + i * 20, 118, 18, TABS[i], i == tab, true, () -> {
                 tab = n;
                 page = 0;
                 binding = false;
@@ -244,6 +248,28 @@ public class JetMenu extends Screen {
                     toggle("String lights", "Along the top and bottom", c.lights, () -> c.lights ^= true);
                 }
             }
+            case "Extras" -> {
+                pages("Living", "Draw");
+                if (page == 0) {
+                    toggle("Plushie moods", "Jumps, trembles and dances", c.moods, () -> c.moods ^= true);
+                    cycle("Plushie on screen", "Your little buddy", c.plushOn < 0 ? "Off" : c.plushies[c.plushOn],
+                            () -> c.plushOn = c.plushOn >= c.plushies.length - 1 ? -1 : c.plushOn + 1);
+                    toggle("Money rain", "Coins fall when you earn", c.moneyRain, () -> c.moneyRain ^= true);
+                    toggle("Death finder", "Where you last died", c.deathMarker, () -> c.deathMarker ^= true);
+                } else {
+                    addRenderableWidget(new Widgets.Painter(cx, top + 72, cells,
+                            () -> new int[]{mouse, mouseDown}, () -> Extras.saveDesign(cells)));
+                    addRenderableWidget(new JetButton(cx + 180, top + 72, 110, 20, "Color: " + JetClient.COLOR_NAMES[c.crossColor], false, false, () -> {
+                        c.crossColor = (c.crossColor + 1) % 7;
+                        Extras.saveDesign(cells);
+                        rebuildWidgets();
+                    }));
+                    addRenderableWidget(new JetButton(cx + 180, top + 96, 110, 20, "Clear", false, false, () -> {
+                        java.util.Arrays.fill(cells, false);
+                        Extras.saveDesign(cells);
+                    }));
+                }
+            }
             default -> {
                 pages("General", "Alerts");
                 if (page == 0) {
@@ -329,12 +355,10 @@ public class JetMenu extends Screen {
         JetClient.uiScale = k;
         int alpha = (c.seeThrough ? 0xB0 : 0xFA) << 24;
         JetClient.round(g, left, top, pw, ph, 14, alpha | t.window(), 0x28FFFFFF);
-        if (c.ambient) { // soft moving glow
-            double time = System.currentTimeMillis() / 3000.0;
-            for (int i = 0; i < 3; i++) {
-                int gx = left + pw / 2 + (int) (Math.cos(time + i * 2.1) * pw * .3), gy = top + ph / 2 + (int) (Math.sin(time * .8 + i * 2.1) * ph * .25);
-                for (int r = 70; r > 10; r -= 12) JetClient.round(g, gx - r, gy - r, r * 2, r * 2, r, 0x05000000 | (i == 1 ? t.deep() : t.accent()), 0);
-            }
+        if (c.ambient) { // soft breathing glow
+            int glow = (int) (22 + 10 * Math.sin(System.currentTimeMillis() / 1500.0));
+            g.fillGradient(left + 10, top + 10, left + pw - 10, top + ph / 2, glow << 24 | t.accent(), t.accent());
+            g.fillGradient(left + 10, top + ph / 2, left + pw - 10, top + ph - 10, t.deep(), glow << 24 | t.deep());
         }
         JetClient.round(g, left + 4, top + 4, 126, ph - 8, 11, 0xC0000000 | t.side(), 0x20FFFFFF);
         JetClient.round(g, cx - 2, top + 8, cw + 4, 28, 9, 0x70000000 | t.side(), 0x30000000 | t.accent());
@@ -392,7 +416,7 @@ public class JetMenu extends Screen {
         String status = switch (TABS[tab]) {
             case "Looks" -> page == 0 ? Textures.status : Totem.status;
             case "Plushies" -> "Type any username. Plushies show only on your screen.";
-            case "Crosshair" -> Extras.status;
+            case "Crosshair", "Extras" -> Extras.status;
             case "Scoreboard" -> Donut.status;
             case "Stream" -> page == 1 ? TwitchChat.status : Stream.status;
             default -> "";
@@ -406,9 +430,9 @@ public class JetMenu extends Screen {
         }
         if (c.menuSnow) {
             double time = System.currentTimeMillis() % 600000 / 1000.0;
-            for (int i = 0; i < 45; i++) {
+            for (int i = 0; i < 30; i++) {
                 int sx = left + Math.floorMod((int) (i * 149 + Math.sin(time + i) * 8), pw), sy = top + (int) ((time * (10 + i % 9) + i * 83) % ph);
-                JetClient.round(g, sx, sy, 2 + i % 2, 2 + i % 2, 2, 0x90FFFFFF, 0);
+                g.fill(sx, sy, sx + 2, sy + 2, 0x90FFFFFF);
             }
         }
         JetClient.uiScale = 1;
@@ -447,6 +471,7 @@ public class JetMenu extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (!binding) {
             mouse = (int) (event.x() / k);
+            mouseDown = (int) (event.y() / k);
             return super.mouseClicked(scaled(event), doubleClick);
         }
         bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));

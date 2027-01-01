@@ -51,7 +51,7 @@ public class JetTitleScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         Backgrounds.draw(g, width, height);
-        Fx.weather(g, 140);
+        Fx.weather(g, 70);
 
         int style = JetClient.CFG.menuStyle;
         int tx = style == 1 ? 99 : width / 2;
@@ -69,7 +69,7 @@ public class JetTitleScreen extends Screen {
         g.centeredText(font, JetClient.t("JET CLIENT"), 0, 0, 0xFFFFFFFF);
         g.pose().popMatrix();
         g.fill(tx - 30, ty + 20, tx + 30, ty + 21, JetClient.accent());
-        g.text(font, "v3.1", width - 26, height - 12, 0xFF70767E, false);
+        g.text(font, "v3.3", width - 26, height - 12, 0xFF70767E, false);
     }
 
     @Override

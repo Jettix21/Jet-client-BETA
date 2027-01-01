@@ -27,6 +27,8 @@ public class Gadgets {
             Sfx.music(JetClient.CFG.airpods);
         }
         PhoneScreen.cameraTick(mc);
+        if (mc.player != null && mc.player.getHealth() <= 0)
+            Hud.lastDeath = new int[]{(int) Math.floor(mc.player.getX()), (int) Math.floor(mc.player.getY()), (int) Math.floor(mc.player.getZ())};
         var o = mc.options;
         KeyMapping[] keys = {o.keyUp, o.keyLeft, o.keyDown, o.keyRight, o.keyJump};
         int[] sounds = {1, 0, 1, 2, 5}; // same key to sound mapping as the pack
@@ -72,11 +74,12 @@ public class Gadgets {
     public static void lights(GuiGraphicsExtractor g, int x, int y, int width) {
         int[] colors = {0xFFFF4D5E, 0xFF3BE36B, 0xFFFFD54F, 0xFF4FC3FF};
         long phase = System.currentTimeMillis() / 400;
-        for (int i = 0; i < width; i += 3) g.fill(x + i, y + (int) (Math.sin(i / 14.0) * 1.5), x + i + 3, y + 1 + (int) (Math.sin(i / 14.0) * 1.5), 0xFF1F6A38);
+        g.fill(x, y, x + width, y + 1, 0xFF1F6A38);
         for (int i = 0; i * 14 + 8 < width; i++) {
             int color = colors[i % 4];
             if ((i + phase) % 3 == 0) color = color & 0xFFFFFF | 0x70000000;
-            JetClient.round(g, x + 4 + i * 14, y + 1, 5, 6, 3, color, 0);
+            g.fill(x + 5 + i * 14, y + 1, x + 8 + i * 14, y + 6, color);
+            g.fill(x + 4 + i * 14, y + 2, x + 9 + i * 14, y + 5, color);
         }
     }
 

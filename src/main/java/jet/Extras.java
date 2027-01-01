@@ -119,6 +119,26 @@ public class Extras {
         }
     }
 
+    /** Saves the grid from the painter as a PNG and selects it. */
+    public static void saveDesign(boolean[] cells) {
+        try {
+            BufferedImage img = new BufferedImage(15, 15, BufferedImage.TYPE_INT_ARGB);
+            StringBuilder bits = new StringBuilder();
+            for (int i = 0; i < 225; i++) {
+                bits.append(cells[i] ? '1' : '0');
+                if (cells[i]) img.setRGB(i % 15, i / 15, JetClient.color(JetClient.CFG.crossColor));
+            }
+            ImageIO.write(img, "png", Config.DIR.resolve("crosshairs").resolve("my-design.png").toFile());
+            JetClient.CFG.design = bits.toString();
+            JetClient.CFG.cross = "my-design.png";
+            JetClient.CFG.save();
+            CACHE.clear();
+            status = "Saved as your crosshair";
+        } catch (Exception e) {
+            status = "Could not save the design";
+        }
+    }
+
     public static void overlay(GuiGraphicsExtractor g) {
         Config c = JetClient.CFG;
         int w = g.guiWidth(), h = g.guiHeight(), s = c.overlayStrength;

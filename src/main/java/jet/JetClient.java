@@ -114,39 +114,49 @@ public class JetClient implements ClientModInitializer {
         round(g, x, y, w, h, Math.min(7, h / 2), fill, edge);
     }
 
-    /** Anti-aliased rounded rectangle drawn at real screen resolution, so corners aren't blocky. */
+    private static final java.util.Map<Integer, int[]> CORNERS = new java.util.HashMap<>();
+
+    /** How far each corner row is pushed in, worked out once per radius. */
+    private static int[] corner(int r) {
+        return CORNERS.computeIfAbsent(r, key -> {
+            int[] in = new int[key];
+            for (int row = 0; row < key; row++) {
+                double dy = key - row - 0.5;
+                in[row] = (int) Math.round(key - Math.sqrt(key * (double) key - dy * dy));
+            }
+            return in;
+        });
+    }
+
+    /** Rounded rectangle at up to twice the GUI resolution, using as few rectangles as possible. */
     public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int fill, int edge) {
-        float s = Math.max(1, (float) Minecraft.getInstance().getWindow().getGuiScale() * uiScale);
+        float s = Math.max(1, Math.min(2, (float) Minecraft.getInstance().getWindow().getGuiScale() * uiScale));
         int W = Math.round(w * s), H = Math.round(h * s), R = Math.max(0, Math.min((int) (radius * s), Math.min(W, H) / 2));
-        int line = Math.max(1, Math.round(s / 2));
         boolean border = edge >>> 24 > 0;
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(1 / s, 1 / s);
         g.fill(0, R, W, H - R, fill);
-        for (int row = 0; row < R; row++) {
-            double dy = R - row - 0.5, inset = R - Math.sqrt(R * (double) R - dy * dy);
-            int in = (int) Math.ceil(inset);
-            int soft = (int) ((fill >>> 24) * (in - inset)) << 24 | fill & 0xFFFFFF;
-            for (int yy : new int[]{row, H - 1 - row}) {
-                g.fill(in, yy, W - in, yy + 1, fill);
-                if (in > 0) {
-                    g.fill(in - 1, yy, in, yy + 1, soft);
-                    g.fill(W - in, yy, W - in + 1, yy + 1, soft);
-                }
-                if (border) {
-                    double prev = R - Math.sqrt(Math.max(0, R * (double) R - (dy + 1) * (dy + 1)));
-                    int span = Math.max(line, (int) Math.ceil(row == 0 ? R : prev - inset));
-                    g.fill(in, yy, Math.min(W - in, in + span), yy + 1, edge);
-                    g.fill(Math.max(in, W - in - span), yy, W - in, yy + 1, edge);
+        int[] in = corner(R);
+        for (int row = 0; row < R; ) {
+            int end = row + 1;
+            while (end < R && in[end] == in[row]) end++;
+            g.fill(in[row], row, W - in[row], end, fill);
+            g.fill(in[row], H - end, W - in[row], H - row, fill);
+            if (border) {
+                int span = Math.max(1, row == 0 ? R - in[0] : in[row - 1] - in[row]);
+                for (int top : new int[]{row, H - end}) {
+                    g.fill(in[row], top, in[row] + span, top + end - row, edge);
+                    g.fill(W - in[row] - span, top, W - in[row], top + end - row, edge);
                 }
             }
+            row = end;
         }
         if (border) {
-            g.fill(R, 0, W - R, line, edge);
-            g.fill(R, H - line, W - R, H, edge);
-            g.fill(0, R, line, H - R, edge);
-            g.fill(W - line, R, W, H - R, edge);
+            g.fill(R, 0, W - R, 1, edge);
+            g.fill(R, H - 1, W - R, H, edge);
+            g.fill(0, R, 1, H - R, edge);
+            g.fill(W - 1, R, W, H - R, edge);
         }
         g.pose().popMatrix();
     }
@@ -156,7 +166,7 @@ public class JetClient implements ClientModInitializer {
         if (mc.player == null) return;
         if (CFG.weatherInGame && mc.gui.screen() == null) Fx.weather(g, 70);
         Gadgets.hud(g);
-        if (!CFG.brb && !(mc.gui.screen() instanceof HudEditScreen)) { Hud.draw(g, false); Hud.alerts(g); }
+        if (!CFG.brb && !(mc.gui.screen() instanceof HudEditScreen)) { Hud.draw(g, false); Hud.alerts(g); Hud.moneyRain(g); }
         Stream.hud(g);
     }
 }

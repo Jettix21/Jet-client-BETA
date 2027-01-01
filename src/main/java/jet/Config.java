@@ -36,6 +36,8 @@ public class Config {
     public String[] custom = {"4C9CFF", "B26CFF", "2FE0C0", "FF6AAE"};
     public String[] plushies = {"DrDonut", "Farex", "Jettism", "Dream", "Technoblade", "GeorgeNotFound", "Skeppy", "ImJettix"};
     public int plushOn = -1;
+    public boolean moneyRain = true, moods = true, deathMarker = true;
+    public String design = "";
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
