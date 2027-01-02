@@ -13,11 +13,10 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class JetMenu extends Screen {
-    private static final String[] TABS = {"Home", "HUD", "Scoreboard", "Stream", "Looks", "Plushies", "Themes", "Crosshair", "World", "PvP", "Utilities", "Extras", "Tools", "Settings"};
-    private static final String[] ABOUT = {"Welcome back", "What you see while playing", "Your sidebar, your way", "Tools for going live",
+    private static final String[] TABS = {"HUD", "Scoreboard", "Stream", "Looks", "Plushies", "Themes", "Crosshair", "World", "PvP", "Utilities", "Extras", "Tools", "Settings"};
+    private static final String[] ABOUT = {"What you see while playing", "Your sidebar, your way", "Tools for going live",
             "Skins, capes and totem", "Soft toys from any skin", "Colors and effects", "Aim in style", "Sky and weather", "Check server rules first", "Gadgets and 360 look", "Fun things to make yours", "Things that help you play", "Theme and sounds"};
     private static final String[][] ICONS = {
-            ic("...#...", "..###..", ".#####.", "#######", ".##.##."),
             ic("#######", "#.....#", "#.....#", "#######", "..###.."), ic("#.#####", ".......", "#.#####", ".......", "#.#####"),
             ic("#.....#", "#.###.#", "#.###.#", "#.###.#", "#.....#"), ic("#######", "#######", ".#####.", ".#####.", ".##.##."),
             ic(".#...#.", "#######", "#.###.#", "#######", ".#...#."), ic(".####..", "#.#..#.", "###.###", "#....#.", ".####.."),
@@ -30,9 +29,6 @@ public class JetMenu extends Screen {
     private static String[] ic(String... rows) { return rows; }
 
     private static int tab = 0, page = 0;
-    /** When the current tab appeared, for the card entrance. */
-    public static long shownAt;
-    private final long born = System.currentTimeMillis();
     private final Screen parent;
     private long opened = System.currentTimeMillis();
     private int left, top, row;
@@ -64,17 +60,16 @@ public class JetMenu extends Screen {
         row = top + 72;
         held = null;
         labels.clear();
-        shownAt = opened;
         String saved = JetClient.CFG.design;
         for (int i = 0; i < 225; i++) cells[i] = saved.length() == 225 && saved.charAt(i) == '1';
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 8, top + 50 + i * 18, 118, 16, TABS[i], i == tab, true, () -> {
+            addRenderableWidget(new JetButton(left + 8, top + 50 + i * 19, 118, 17, TABS[i], i == tab, true, () -> {
                 tab = n;
                 page = 0;
                 binding = false;
                 Textures.status = Extras.status = "";
-                opened = System.currentTimeMillis();
+                opened = System.currentTimeMillis() - 90;
                 rebuildWidgets();
             }).withIcon(ICONS[i]));
         }
@@ -82,36 +77,6 @@ public class JetMenu extends Screen {
                 () -> minecraft.gui.setScreen(new HudEditScreen(this))));
         Config c = JetClient.CFG;
         switch (TABS[tab]) {
-            case "Home" -> {
-                String[] names = {"Keystrokes", "FPS", "Compass", "Cockpit", "Privacy", "Key sounds", "Money rain", "CPS"};
-                boolean[] states = {c.keys, c.fps, c.compass, c.cockpit, c.privacy, c.keySounds, c.moneyRain, c.cps};
-                Runnable[] flips = {() -> c.keys ^= true, () -> c.fps ^= true, () -> c.compass ^= true, () -> c.cockpit ^= true,
-                        () -> c.privacy ^= true, () -> c.keySounds ^= true, () -> c.moneyRain ^= true, () -> c.cps ^= true};
-                int each = cw / 4;
-                for (int i = 0; i < names.length; i++) {
-                    Runnable flip = flips[i];
-                    addRenderableWidget(new JetButton(cx + i % 4 * each, top + 202 + i / 4 * 28, each - 6, 24,
-                            names[i] + (states[i] ? "  ON" : ""), states[i], false, () -> {
-                        flip.run();
-                        c.save();
-                        rebuildWidgets();
-                    }));
-                }
-                EditBox search = new EditBox(font, cx, top + 266, cw - 80, 20, Component.literal("Search"));
-                search.setMaxLength(30);
-                search.setHint(JetClient.t("Search: cape, sky, giveaway..."));
-                addRenderableWidget(search);
-                addRenderableWidget(new JetButton(cx + cw - 74, top + 266, 74, 20, "Go", false, false, () -> {
-                    String found = Home.find(search.getValue());
-                    for (int i = 0; i < TABS.length; i++)
-                        if (TABS[i].equals(found)) {
-                            tab = i;
-                            page = 0;
-                            opened = System.currentTimeMillis();
-                            rebuildWidgets();
-                        }
-                }));
-            }
             case "HUD" -> {
                 pages("Info", "Keys");
                 if (page == 0) {
@@ -282,8 +247,6 @@ public class JetMenu extends Screen {
                     toggle("Ambient background", "Slow glowing colors", c.ambient, () -> c.ambient ^= true);
                     toggle("Falling snow", "Inside the menu", c.menuSnow, () -> c.menuSnow ^= true);
                     toggle("String lights", "Along the top and bottom", c.lights, () -> c.lights ^= true);
-                    toggle("Constellation", "Drifting stars behind the menu", c.stars, () -> c.stars ^= true);
-                    toggle("Rainbow accent", "Colors that slowly change", c.chroma, () -> c.chroma ^= true);
                 }
             }
             case "Extras" -> {
@@ -422,11 +385,6 @@ public class JetMenu extends Screen {
         g.pose().pushMatrix();
         g.pose().scale(k, k);
         JetClient.uiScale = k;
-        float in = Math.min(1f, (System.currentTimeMillis() - born) / 260f);
-        float pop = 0.92f + 0.08f * (1 - (1 - in) * (1 - in) * (1 - in));
-        g.pose().translate(left + pw / 2f, top + ph / 2f);
-        g.pose().scale(pop, pop);
-        g.pose().translate(-(left + pw / 2f), -(top + ph / 2f));
         int alpha = (c.seeThrough ? 0xB0 : 0xFA) << 24;
         JetClient.round(g, left, top, pw, ph, 14, alpha | t.window(), 0x28FFFFFF);
         if (c.ambient) { // soft breathing glow
@@ -434,7 +392,6 @@ public class JetMenu extends Screen {
             g.fillGradient(left + 10, top + 10, left + pw - 10, top + ph / 2, glow << 24 | t.accent(), t.accent());
             g.fillGradient(left + 10, top + ph / 2, left + pw - 10, top + ph - 10, t.deep(), glow << 24 | t.deep());
         }
-        if (c.stars) Home.constellation(g, left + 134, top + 40, pw - 140, ph - 48);
         JetClient.round(g, left + 4, top + 4, 126, ph - 8, 11, 0xC0000000 | t.side(), 0x20FFFFFF);
         JetClient.round(g, cx - 2, top + 8, cw + 4, 28, 9, 0x70000000 | t.side(), 0x30000000 | t.accent());
         text(g, "Hello, " + minecraft.getUser().getName(), cx + 10, top + 18, 0xFFFFFFFF);
@@ -471,7 +428,6 @@ public class JetMenu extends Screen {
         super.extractRenderState(g, mx, my, delta);
         text(g, TABS[tab], cx + 2, top + 44, 0xFFFFFFFF);
         text(g, ABOUT[tab], cx + 2, top + 57, 0xFF8A90A0);
-        if (TABS[tab].equals("Home")) Home.draw(g, cx, top + 72, cw);
         if (TABS[tab].equals("Scoreboard")) {
             int px = left + pw - 172;
             JetClient.round(g, px, top + 72, 164, ph - 100, 9, 0x50000000, 0x28FFFFFF);

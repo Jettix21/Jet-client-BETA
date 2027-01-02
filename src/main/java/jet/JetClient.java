@@ -90,10 +90,7 @@ public class JetClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath("jetclient", "jet"))));
     }
 
-    public static int accent() {
-        if (CFG.chroma) return 0xFF000000 | java.awt.Color.HSBtoRGB(System.currentTimeMillis() % 8000 / 8000f, 0.65f, 1f);
-        return 0xFF000000 | Theme.current().accent();
-    }
+    public static int accent() { return 0xFF000000 | Theme.current().accent(); }
 
     /** The theme colour darkened, for panels. */
     public static int shadeOf(float light, int alpha) {

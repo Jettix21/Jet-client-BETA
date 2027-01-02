@@ -42,9 +42,6 @@ public class Card extends AbstractButton {
     protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         var font = Minecraft.getInstance().font;
         int x = getX(), y = getY(), w = getWidth();
-        float p = Math.max(0, Math.min(1, (System.currentTimeMillis() - JetMenu.shownAt - y / 2f) / 240f));
-        g.pose().pushMatrix();
-        g.pose().translate((1 - p) * (1 - p) * 40, 0);
         float hover = ease("h" + title, isHoveredOrFocused() ? 1 : 0);
         JetClient.glass(g, x, y, w, 32, (int) (0x14 + hover * 0x16) << 24 | 0xFFFFFF, (int) (0x18 + hover * 0x30) << 24 | 0xFFFFFF);
         g.text(font, JetClient.t(title), x + 9, y + 6, 0xFFFFFFFF, false);
@@ -60,11 +57,6 @@ public class Card extends AbstractButton {
             JetClient.glass(g, x + w - vw - 8, y + 8, vw, 16, 0x30FFFFFF, 0x40FFFFFF);
             g.text(font, JetClient.t(value), x + w - vw - 1, y + 12, 0xFFFFFFFF, false);
         }
-        if (hover > 0.05f) {
-            int half = (int) (11 * hover);
-            g.fill(x + 2, y + 16 - half, x + 4, y + 16 + half, JetClient.accent());
-        }
-        g.pose().popMatrix();
     }
 
     @Override
