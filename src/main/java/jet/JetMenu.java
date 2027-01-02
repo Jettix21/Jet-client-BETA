@@ -13,9 +13,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class JetMenu extends Screen {
-    private static final String[] TABS = {"HUD", "Scoreboard", "Stream", "Looks", "Plushies", "Themes", "Crosshair", "World", "PvP", "Utilities", "Extras", "Settings"};
+    private static final String[] TABS = {"HUD", "Scoreboard", "Stream", "Looks", "Plushies", "Themes", "Crosshair", "World", "PvP", "Utilities", "Extras", "Tools", "Settings"};
     private static final String[] ABOUT = {"What you see while playing", "Your sidebar, your way", "Tools for going live",
-            "Skins, capes and totem", "Soft toys from any skin", "Colors and effects", "Aim in style", "Sky and weather", "Check server rules first", "Gadgets and 360 look", "Fun things to make yours", "Theme and sounds"};
+            "Skins, capes and totem", "Soft toys from any skin", "Colors and effects", "Aim in style", "Sky and weather", "Check server rules first", "Gadgets and 360 look", "Fun things to make yours", "Things that help you play", "Theme and sounds"};
     private static final String[][] ICONS = {
             ic("#######", "#.....#", "#.....#", "#######", "..###.."), ic("#.#####", ".......", "#.#####", ".......", "#.#####"),
             ic("#.....#", "#.###.#", "#.###.#", "#.###.#", "#.....#"), ic("#######", "#######", ".#####.", ".#####.", ".##.##."),
@@ -23,6 +23,7 @@ public class JetMenu extends Screen {
             ic("...#...", "...#...", "##...##", "...#...", "...#..."), ic("..##...", ".####..", "######.", "#######", "......."),
             ic("#....##", ".#..##.", "..###..", "..###..", ".#...#."), ic("#######", "#.#.#.#", "#######", "#.#.#.#", "#######"),
             ic("...#...", "..###..", "#######", ".#####.", ".##.##."),
+            ic("##...##", "###.###", ".#####.", "..###..", ".##.##."),
             ic("..###..", ".#.#.#.", "###.###", ".#.#.#.", "..###..")};
 
     private static String[] ic(String... rows) { return rows; }
@@ -63,7 +64,7 @@ public class JetMenu extends Screen {
         for (int i = 0; i < 225; i++) cells[i] = saved.length() == 225 && saved.charAt(i) == '1';
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addRenderableWidget(new JetButton(left + 8, top + 50 + i * 20, 118, 18, TABS[i], i == tab, true, () -> {
+            addRenderableWidget(new JetButton(left + 8, top + 50 + i * 19, 118, 17, TABS[i], i == tab, true, () -> {
                 tab = n;
                 page = 0;
                 binding = false;
@@ -270,6 +271,35 @@ public class JetMenu extends Screen {
                     }));
                 }
             }
+            case "Tools" -> {
+                pages("Map", "Money", "Profiles", "Recap");
+                if (page == 0) {
+                    EditBox name = field("New waypoint", "Name it, then save", "", 20, v -> {});
+                    action("Save where you stand", "Adds a waypoint here", "Save", () -> Tools.addWaypoint(name.getValue()));
+                    cycle("Follow", "Arrow on screen", Tools.waypointName(), Tools::nextWaypoint);
+                    action("Delete the followed one", "Removes it for good", "Delete", Tools::removeWaypoint);
+                    toggle("Compass bar", "Top of the screen", c.compass, () -> c.compass ^= true);
+                    toggle("CPS counter", "Clicks per second", c.cps, () -> c.cps ^= true);
+                    toggle("Privacy mode", "Hides coordinates on screen", c.privacy, () -> c.privacy ^= true);
+                } else if (page == 1) {
+                    field("Savings goal", "For example 500M", c.goalMoney, 10, v -> c.goalMoney = v);
+                    toggle("Goal bar on screen", "Needs your money read", c.moneyHud, () -> c.moneyHud ^= true);
+                } else if (page == 2) {
+                    for (String profile : Tools.PROFILES) {
+                        addRenderableWidget(new JetButton(cx + cw - 130, row + 7, 60, 18, "Save", false, false, () -> {
+                            Tools.save(profile);
+                            rebuildWidgets();
+                        }));
+                        addRenderableWidget(new JetButton(cx + cw - 66, row + 7, 58, 18, "Load", false, false, () -> {
+                            Tools.load(profile);
+                            JetClient.CFG.save();
+                            rebuildWidgets();
+                        }));
+                        labels.add(new String[]{profile, Tools.saved(profile) ? "Saved" : "Empty", String.valueOf(row), String.valueOf(cw)});
+                        row += 36;
+                    }
+                }
+            }
             default -> {
                 pages("General", "Alerts");
                 if (page == 0) {
@@ -402,6 +432,8 @@ public class JetMenu extends Screen {
             text(g, "Preview", px + 8, top + 79, 0xFFD8DCE4);
             Donut.preview(g, px + 82, top + 72 + (ph - 100) / 2 + 6);
         }
+        if (TABS[tab].equals("Tools") && page == 1) Tools.graph(g, cx, top + 150, cw, Math.min(130, ph - 175));
+        if (TABS[tab].equals("Tools") && page == 3) Tools.recap(g, cx + cw / 2 - 110, top + 76, 220);
         if (TABS[tab].equals("Plushies")) {
             int each = cw / 4;
             for (int i = 0; i < c.plushies.length; i++) {
@@ -417,6 +449,7 @@ public class JetMenu extends Screen {
             case "Looks" -> page == 0 ? Textures.status : Totem.status;
             case "Plushies" -> "Type any username. Plushies show only on your screen.";
             case "Crosshair", "Extras" -> Extras.status;
+            case "Tools" -> Tools.status;
             case "Scoreboard" -> Donut.status;
             case "Stream" -> page == 1 ? TwitchChat.status : Stream.status;
             default -> "";

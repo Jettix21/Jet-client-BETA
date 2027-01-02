@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Every on-screen element. Each one can be dragged in the position editor. */
 public class Hud {
-    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems", "plush", "death"};
+    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems", "plush", "death", "waypoint", "compass", "cps", "money"};
     public static int[] lastDeath;
     /** Last drawn area of each element: x, y, width, height. */
     public static final Map<String, int[]> BOUNDS = new HashMap<>();
@@ -18,14 +18,18 @@ public class Hud {
         return switch (id) {
             case "stats" -> c.fps || c.ping;
             case "food" -> c.saturation;
-            case "coords" -> c.coords;
+            case "coords" -> c.coords && !c.privacy;
             case "armor" -> c.armor;
             case "keys" -> c.keys;
             case "chat" -> c.chatOverlay && !c.twitch.isBlank();
             case "subs" -> c.showSubs;
             case "totems" -> c.totems;
             case "plush" -> c.plushOn >= 0;
-            case "death" -> c.deathMarker && lastDeath != null;
+            case "death" -> c.deathMarker && lastDeath != null && !c.privacy;
+            case "waypoint" -> c.waypointOn >= 0 && c.waypointOn < c.waypoints.size();
+            case "compass" -> c.compass;
+            case "cps" -> c.cps;
+            case "money" -> c.moneyHud && Money.current() >= 0;
             default -> c.streamTimer;
         };
     }
@@ -42,6 +46,10 @@ public class Hud {
             case "totems" -> new int[]{36, 20};
             case "plush" -> new int[]{60, 68};
             case "death" -> new int[]{150, 26};
+            case "waypoint" -> new int[]{110, 28};
+            case "compass" -> new int[]{160, 18};
+            case "cps" -> new int[]{48, 14};
+            case "money" -> new int[]{120, 26};
             default -> new int[]{62, 14};
         };
     }
@@ -58,6 +66,10 @@ public class Hud {
             case "totems" -> new int[]{640, 930};
             case "plush" -> new int[]{300, 900};
             case "death" -> new int[]{8, 550};
+            case "waypoint" -> new int[]{500, 90};
+            case "compass" -> new int[]{310, 5};
+            case "cps" -> new int[]{8, 270};
+            case "money" -> new int[]{8, 470};
             default -> new int[]{990, 170};
         };
     }
@@ -225,6 +237,14 @@ public class Hud {
                 double away = Math.sqrt(Math.pow(mc.player.getX() - d[0], 2) + Math.pow(mc.player.getZ() - d[2], 2));
                 text(g, "Last death  " + d[0] + "  " + d[1] + "  " + d[2], 6, 4, 0xFFFF8A90);
                 text(g, (int) away + " blocks away", 6, 15, 0xFFB8BEC8);
+            }
+            case "waypoint" -> Tools.waypoint(g, mc, w);
+            case "compass" -> Tools.compass(g, mc, w);
+            case "cps" -> Tools.cps(g, mc, w);
+            case "money" -> {
+                panel(g, w, h);
+                double goal = Money.parse(c.goalMoney), now = Money.current();
+                if (goal > 0 && now >= 0) Tools.goalBar(g, 6, 5, w - 12, now, goal);
             }
             case "totems" -> {
                 int count = 0;

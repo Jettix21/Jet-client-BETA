@@ -38,6 +38,10 @@ public class Config {
     public int plushOn = -1;
     public boolean moneyRain = true, moods = true, deathMarker = true;
     public String design = "";
+    public boolean privacy = false, compass = false, cps = false, moneyHud = false;
+    public String goalMoney = "100M";
+    public java.util.List<String> waypoints = new java.util.ArrayList<>();
+    public int waypointOn = -1;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;

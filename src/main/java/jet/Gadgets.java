@@ -27,6 +27,7 @@ public class Gadgets {
             Sfx.music(JetClient.CFG.airpods);
         }
         PhoneScreen.cameraTick(mc);
+        Tools.tick(mc);
         if (mc.player != null && mc.player.getHealth() <= 0)
             Hud.lastDeath = new int[]{(int) Math.floor(mc.player.getX()), (int) Math.floor(mc.player.getY()), (int) Math.floor(mc.player.getZ())};
         var o = mc.options;

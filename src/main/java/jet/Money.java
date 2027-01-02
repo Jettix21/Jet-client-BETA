@@ -7,7 +7,7 @@ public class Money {
     private static long changedAt;
     private static boolean up;
 
-    private static double parse(String s) {
+    static double parse(String s) {
         try {
             String t = s.replace("$", "").replace(",", "").trim().toUpperCase();
             if (t.isEmpty()) return -1;
@@ -42,11 +42,20 @@ public class Money {
             change = (up ? "+$" : "-$") + format(Math.abs(diff));
             changedAt = System.currentTimeMillis();
         }
+        if (now != last) {
+            HISTORY.add(new double[]{System.currentTimeMillis(), now});
+            if (HISTORY.size() > 60) HISTORY.remove(0);
+        }
         last = now;
     }
 
     /** Milliseconds since money last went up, or a big number. */
     public static long gainAge() { return up ? System.currentTimeMillis() - changedAt : Long.MAX_VALUE; }
+
+    private static final java.util.List<double[]> HISTORY = new java.util.ArrayList<>();
+
+    public static java.util.List<double[]> history() { return HISTORY; }
+    public static double current() { return last; }
 
     public static void reset() { last = -1; session = 0; change = ""; }
 
