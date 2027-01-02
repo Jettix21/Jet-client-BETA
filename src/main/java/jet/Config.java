@@ -42,6 +42,8 @@ public class Config {
     public String goalMoney = "100M";
     public java.util.List<String> waypoints = new java.util.ArrayList<>();
     public int waypointOn = -1;
+    public boolean cockpit = false;
+    public int trail = 0;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;

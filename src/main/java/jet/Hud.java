@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Every on-screen element. Each one can be dragged in the position editor. */
 public class Hud {
-    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems", "plush", "death", "waypoint", "compass", "cps", "money"};
+    public static final String[] IDS = {"stats", "food", "coords", "armor", "keys", "chat", "subs", "clock", "totems", "plush", "death", "waypoint", "compass", "cps", "money", "cockpit"};
     public static int[] lastDeath;
     /** Last drawn area of each element: x, y, width, height. */
     public static final Map<String, int[]> BOUNDS = new HashMap<>();
@@ -29,6 +29,7 @@ public class Hud {
             case "waypoint" -> c.waypointOn >= 0 && c.waypointOn < c.waypoints.size();
             case "compass" -> c.compass;
             case "cps" -> c.cps;
+            case "cockpit" -> c.cockpit;
             case "money" -> c.moneyHud && Money.current() >= 0;
             default -> c.streamTimer;
         };
@@ -49,6 +50,7 @@ public class Hud {
             case "waypoint" -> new int[]{110, 28};
             case "compass" -> new int[]{160, 18};
             case "cps" -> new int[]{48, 14};
+            case "cockpit" -> new int[]{134, 54};
             case "money" -> new int[]{120, 26};
             default -> new int[]{62, 14};
         };
@@ -69,6 +71,7 @@ public class Hud {
             case "waypoint" -> new int[]{500, 90};
             case "compass" -> new int[]{310, 5};
             case "cps" -> new int[]{8, 270};
+            case "cockpit" -> new int[]{220, 820};
             case "money" -> new int[]{8, 470};
             default -> new int[]{990, 170};
         };
@@ -241,6 +244,7 @@ public class Hud {
             case "waypoint" -> Tools.waypoint(g, mc, w);
             case "compass" -> Tools.compass(g, mc, w);
             case "cps" -> Tools.cps(g, mc, w);
+            case "cockpit" -> Flight.cockpit(g, mc, w, h);
             case "money" -> {
                 panel(g, w, h);
                 double goal = Money.parse(c.goalMoney), now = Money.current();

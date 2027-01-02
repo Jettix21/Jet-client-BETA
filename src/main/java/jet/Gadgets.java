@@ -28,6 +28,7 @@ public class Gadgets {
         }
         PhoneScreen.cameraTick(mc);
         Tools.tick(mc);
+        Flight.tick(mc);
         if (mc.player != null && mc.player.getHealth() <= 0)
             Hud.lastDeath = new int[]{(int) Math.floor(mc.player.getX()), (int) Math.floor(mc.player.getY()), (int) Math.floor(mc.player.getZ())};
         var o = mc.options;

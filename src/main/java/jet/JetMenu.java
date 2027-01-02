@@ -257,6 +257,8 @@ public class JetMenu extends Screen {
                             () -> c.plushOn = c.plushOn >= c.plushies.length - 1 ? -1 : c.plushOn + 1);
                     toggle("Money rain", "Coins fall when you earn", c.moneyRain, () -> c.moneyRain ^= true);
                     toggle("Death finder", "Where you last died", c.deathMarker, () -> c.deathMarker ^= true);
+                    toggle("Jet cockpit", "Speed, height and elytra", c.cockpit, () -> c.cockpit ^= true);
+                    cycle("Jet trail", "Behind you, only you see it", Flight.TRAILS[c.trail], () -> c.trail = (c.trail + 1) % Flight.TRAILS.length);
                 } else {
                     addRenderableWidget(new Widgets.Painter(cx, top + 72, cells,
                             () -> new int[]{mouse, mouseDown}, () -> Extras.saveDesign(cells)));
