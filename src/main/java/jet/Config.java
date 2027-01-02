@@ -44,6 +44,7 @@ public class Config {
     public int waypointOn = -1;
     public boolean cockpit = false;
     public int trail = 0;
+    public boolean chroma = false, stars = true;
     public int weather = 1;
     public boolean weatherInGame = false;
     public int menuStyle = 0, fpsSize = 100, infoSize = 100, armorSize = 100, keySize = 100;
